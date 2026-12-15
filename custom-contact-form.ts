@@ -42,6 +42,7 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
       js: [{ contentType: "inline", loadTime: "afterDOMReady", spaPreserve: true, script: `(() => {
         const endpoint = ${JSON.stringify(endpoint)};
         function setupContactForm() {
+          const commentsURL = "https://mtateno-comments.mitsuhiro-tateno.workers.dev/comments";
           const slug = document.body.dataset.slug || "";
           const article = document.querySelector(".center article");
           if (endpoint && article && !article.parentElement.querySelector(".article-comments") && slug.includes("/") && !slug.endsWith("/index")
@@ -78,9 +79,45 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
               });
             }
             article.after(section);
+            const list = document.createElement("div");
+            section.prepend(list);
+            const articleURL = location.origin + location.pathname;
+            async function refreshComments() {
+              try {
+                const response = await fetch(commentsURL + "?article=" + encodeURIComponent(articleURL));
+                if (!response.ok) throw Error();
+                const items = await response.json();
+                const fragment = document.createDocumentFragment();
+                for (const item of items) {
+                  const block = document.createElement("div");
+                  block.style.cssText = "margin-bottom:1.5rem;overflow-wrap:anywhere;white-space:pre-wrap";
+                  const author = document.createElement("strong");
+                  author.textContent = item.name;
+                  const message = document.createElement("p");
+                  message.textContent = item.message;
+                  block.append(author, message);
+                  if (item.reply) {
+                    const reply = document.createElement("blockquote");
+                    reply.textContent = "舘野より　" + item.reply;
+                    block.append(reply);
+                  }
+                  fragment.append(block);
+                }
+                list.replaceChildren(fragment);
+              } catch {
+                if (!list.children.length) list.textContent = "コメントを読み込めませんでした。";
+              }
+            }
+            refreshComments();
+            const timer = setInterval(() => {
+              if (!section.isConnected) clearInterval(timer);
+              else if (!document.hidden) refreshComments();
+            }, 60000);
           }
           const form = document.getElementById("contact-form");
           if (!form || form.dataset.initialized) return;
+          const isComment = !!form.closest(".article-comments");
+          const target = isComment ? commentsURL : endpoint;
           form.dataset.initialized = "true";
           const fieldset = form.querySelector("fieldset");
           const status = form.querySelector(".contact-status");
@@ -97,10 +134,10 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 30000);
             try {
-              const response = await fetch(endpoint, { method: "POST", body: data, headers: { Accept: "application/json" }, signal: controller.signal });
+              const response = await fetch(target, { method: "POST", body: data, headers: { Accept: "application/json" }, signal: controller.signal });
               if (!response.ok) throw new Error("send failed");
               form.reset();
-              status.textContent = "メッセージを送信しました。ありがとうございます。";
+              status.textContent = isComment ? "コメントを受け付けました。承認後に掲載されます。" : "メッセージを送信しました。ありがとうございます。";
             } catch {
               status.textContent = "送信できませんでした。通信環境を確認し、少し時間をおいてもう一度お試しください。入力内容は残っています。";
             } finally {
@@ -112,7 +149,7 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
             }
           });
           if (endpoint) {
-            form.action = endpoint;
+            form.action = target;
             fieldset.disabled = false;
             status.textContent = "";
           }
