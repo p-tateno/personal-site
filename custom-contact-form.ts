@@ -13,6 +13,10 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
     return {
       css: [{ inline: true, content: `
         body[data-slug="contact"] .content-meta { display: none; }
+        .article-comments { margin: 2rem 0; border-top: 1px solid var(--lightgray); padding-top: 1rem; }
+        .article-comments summary { cursor: pointer; color: var(--secondary); }
+        .article-comments .contact-form { margin-top: 1rem; }
+        .article-comments .contact-field textarea { min-height: 6rem; }
         .center .contact-form { margin-top: 2rem; max-width: 100%; }
         .center .contact-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
         .center .contact-field { margin-bottom: 1.5rem; }
@@ -38,6 +42,43 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
       js: [{ contentType: "inline", loadTime: "afterDOMReady", spaPreserve: true, script: `(() => {
         const endpoint = ${JSON.stringify(endpoint)};
         function setupContactForm() {
+          const slug = document.body.dataset.slug || "";
+          const article = document.querySelector(".center article");
+          if (endpoint && article && !article.parentElement.querySelector(".article-comments") && slug.includes("/") && !slug.endsWith("/index")
+              && !slug.startsWith("tags/") && !document.getElementById("contact-form")) {
+            const section = document.createElement("section");
+            section.className = "article-comments";
+            section.innerHTML = \`
+              <details>
+                <summary>コメントを書く</summary>
+                <form id="contact-form" class="contact-form">
+                  <fieldset disabled>
+                    <p class="contact-note">内容を確認のうえ、お名前とコメントをこの記事に掲載することがあります。</p>
+                    <input type="hidden" name="article">
+                    <input type="hidden" name="subject">
+                    <input class="contact-honeypot" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <div class="contact-field">
+                      <label for="comment-name">お名前<span>ニックネーム可</span></label>
+                      <input id="comment-name" name="name" required maxlength="40" autocomplete="nickname">
+                    </div>
+                    <div class="contact-field">
+                      <label for="comment-body">コメント</label>
+                      <textarea id="comment-body" name="message" rows="4" maxlength="1500" required></textarea>
+                    </div>
+                    <button type="submit">送信する</button>
+                  </fieldset>
+                  <p class="contact-status" role="status"></p>
+                </form>
+              </details>\`;
+            section.querySelector('[name="article"]').defaultValue = location.origin + location.pathname;
+            section.querySelector('[name="subject"]').defaultValue = "記事コメント｜" + document.title;
+            for (const input of section.querySelectorAll("[required]")) {
+              input.addEventListener("input", () => {
+                input.setCustomValidity(input.value.trim() ? "" : "入力してください。");
+              });
+            }
+            article.after(section);
+          }
           const form = document.getElementById("contact-form");
           if (!form || form.dataset.initialized) return;
           form.dataset.initialized = "true";
