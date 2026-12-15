@@ -14,6 +14,7 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
       css: [{ inline: true, content: `
         body[data-slug="contact"] .content-meta { display: none; }
         .article-comments { margin: 2rem 0; border-top: 1px solid var(--lightgray); padding-top: 1rem; }
+        .center .article-comments p.comment-body, .center .article-comments blockquote { font-size: inherit; }
         .article-comments summary { cursor: pointer; color: var(--secondary); }
         .article-comments .contact-form { margin-top: 1rem; }
         .article-comments .contact-field textarea { min-height: 6rem; }
@@ -35,7 +36,7 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
         }
         .center .contact-form fieldset:disabled { opacity: 0.5; }
         .center .contact-form button:disabled, .center .contact-form fieldset:disabled button { cursor: default; }
-        .center .contact-form .contact-honeypot { display: none; }
+        .center .contact-form input.contact-honeypot { display: none !important; }
         .center .contact-form .contact-status { font-size: 1rem; line-height: 1.7; text-align: start; }
         .center .contact-form .contact-note { font-size: 0.85rem; line-height: 1.7; text-align: start; }
       ` }],
@@ -57,7 +58,7 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
                     <p class="contact-note">内容を確認のうえ、お名前とコメントをこの記事に掲載することがあります。</p>
                     <input type="hidden" name="article">
                     <input type="hidden" name="subject">
-                    <input class="contact-honeypot" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <input hidden class="contact-honeypot" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <div class="contact-field">
                       <label for="comment-name">お名前<span>ニックネーム可</span></label>
                       <input id="comment-name" name="name" required maxlength="40" autocomplete="nickname">
@@ -94,11 +95,12 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
                   const author = document.createElement("strong");
                   author.textContent = item.name;
                   const message = document.createElement("p");
+                  message.className = "comment-body";
                   message.textContent = item.message;
                   block.append(author, message);
                   if (item.reply) {
                     const reply = document.createElement("blockquote");
-                    reply.textContent = "舘野より　" + item.reply;
+                    reply.textContent = "mTatenoより　" + item.reply;
                     block.append(reply);
                   }
                   fragment.append(block);
