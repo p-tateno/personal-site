@@ -1,0 +1,138 @@
+import type { QuartzTransformerPlugin } from "./quartz/plugins/types"
+import type { Element } from "hast"
+import { readFileSync, readdirSync } from "node:fs"
+import { parse } from "yaml"
+import { slugifyFilePath } from "@quartz-community/utils"
+import type { FilePath } from "./quartz/util/path"
+const order = [4, 5, 6, 3, 0, 7, 2, 1, 8]
+export const MandalaIndex: QuartzTransformerPlugin = () => {
+  const notes = new Map<string, Record<string, string>>()
+  const ids = new Map<string, string>()
+  for (const f of readdirSync("content", { recursive: true, encoding: "utf8" })) {
+    if (!f.endsWith(".md")) continue
+    const src = readFileSync("content/" + f, "utf8")
+    const raw = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(src)
+    if (!raw || !/^mandala_title:/m.test(raw[1])) continue
+    const meta = parse(raw[1])
+    const slug = slugifyFilePath(f as FilePath)
+    ids.set(("[[mTateno/" + f.slice(0, -3) + "]]").normalize("NFC"), slug)
+    notes.set(slug, meta)
+  }
+  return {
+    name: "MandalaIndex",
+    externalResources: () => ({
+      js: [
+        {
+          contentType: "inline",
+          loadTime: "afterDOMReady",
+          spaPreserve: true,
+          script: `(() => {
+     const grid = document.querySelector('nav.mandala-index')
+     if (!grid) return
+     const key = 'mandala:next'
+     try {
+       const next = JSON.parse(sessionStorage.getItem(key) || 'null')
+       sessionStorage.removeItem(key)
+       if (next && next.to === location.href && next.from === document.referrer &&
+           history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+         history.replaceState({...history.state, mandalaFrom:next.from}, '')
+       }
+     } catch {}
+     const center = grid.querySelector('a[data-slot="0"]')
+     if (center && history.state?.mandalaFrom) {
+       center.href = history.state.mandalaFrom
+       center.title = '直前のMandalaへ戻る'
+       center.setAttribute('aria-label', center.textContent + '、' + center.title)
+     }
+     grid.addEventListener('click', event => {
+       const a = event.target.closest('a[data-slot]')
+       if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+           event.ctrlKey || event.shiftKey || event.altKey) return
+       if (a === center) {
+         if (history.state?.mandalaFrom) {
+           event.preventDefault()
+           history.back()
+         }
+         return
+       }
+       try { sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href})) } catch {}
+     })
+   })()`,
+        },
+      ],
+      css: [
+        {
+          inline: true,
+          content: `
+ .mandala-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:510px;margin:1.25rem auto;container-type:inline-size}
+ .mandala-index>*{aspect-ratio:1;display:grid;place-items:center;box-sizing:border-box;border-radius:5px;padding:5%;text-align:center;font-size:clamp(13px,4cqw,19px);line-height:1.55;background:var(--lightgray);min-width:0}
+ .mandala-index a.internal{padding:5%;border:1px solid var(--secondary);color:var(--secondary);background:var(--light);text-decoration:none}
+ .mandala-index a.internal:is(:hover,:focus-visible){background:var(--highlight)}
+ .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--secondary);color:var(--light);text-wrap:balance}
+ .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){filter:brightness(.88)}
+ .mandala-index span{opacity:.35}
+ .mandala-index{max-width:450px;gap:7px}
+ .mandala-index a.internal{color:var(--dark);border-color:var(--lightgray);font-weight:500}
+ .mandala-index a.internal:hover{border-color:var(--secondary)}
+ .mandala-index [data-slot="0"]{background:#28534b;color:white;font-size:clamp(13px,4cqw,19px);line-height:1.6}
+ body:not([data-slug="index"]) .mandala-index{max-width:360px}
+ .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
+ `,
+        },
+      ],
+    }),
+    htmlPlugins: () => [
+      () => (tree, file) => {
+        const note = notes.get(String(file.data.slug))
+        if (!note) return
+        const children = order.map((p): Element => {
+          const key = "mandala_" + p
+          const id =
+            note[key + "_type"] === "reference"
+              ? ids.get(String(note[key] || "").normalize("NFC"))
+              : undefined
+          const dest = id ? notes.get(id) : undefined
+          const label = p === 0 ? note.mandala_title : dest ? dest.mandala_title : ""
+          if (p === 0 && file.data.slug !== "index")
+            return {
+              type: "element",
+              tagName: "a",
+              properties: {
+                "data-slot": "0",
+                href: "/",
+                title: "トップページへ戻る",
+                "aria-label": label + "、トップページへ戻る",
+              },
+              children: [{ type: "text", value: label }],
+            }
+          return {
+            type: "element",
+            tagName: p === 0 ? "strong" : dest ? "a" : "span",
+            properties: {
+              "data-slot": String(p),
+              ...(dest
+                ? {
+                    href:
+                      "/" +
+                      String(id).replace(/index$/, (m) =>
+                        id === "index" || id?.endsWith("/index") ? "" : m,
+                      ),
+                    className: ["internal"],
+                  }
+                : p
+                  ? { "aria-hidden": "true" }
+                  : {}),
+            },
+            children: [{ type: "text", value: label }],
+          }
+        })
+        tree.children.unshift({
+          type: "element",
+          tagName: "nav",
+          properties: { className: ["mandala-index"], "aria-label": "Mandala Index" },
+          children,
+        })
+      },
+    ],
+  }
+}

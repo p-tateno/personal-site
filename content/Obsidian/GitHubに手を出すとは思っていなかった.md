@@ -1,10 +1,10 @@
 ---
 created: 2026-10-26
-cover: "[[mTateno/p-images/github.png]]"
+cover: '[[mTateno/p-images/github.png]]'
 tags:
-  - GitHub
-  - Obsidian
-  - AI
+- GitHub
+- Obsidian
+- AI
 ---
 ついにGitHubでウェブサイトを公開した。
 

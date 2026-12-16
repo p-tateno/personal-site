@@ -1,11 +1,11 @@
 ---
 created: 2026-11-16
 tags:
-  - Obsidian
-  - Markdown
-  - フォルダ
-  - テキストファイル
-  - センス
+- Obsidian
+- Markdown
+- フォルダ
+- テキストファイル
+- センス
 ---
 Obsidianとは、1つのフォルダを管理するアプリ。
 

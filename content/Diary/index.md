@@ -1,5 +1,13 @@
 ---
 pageTitle: メモのような日記のような
+mandala_title: よむ
+mandala_role: root
+mandala_4: '[[mTateno/移動する/なぜ移動することが好きなのか]]'
+mandala_4_type: reference
+mandala_7: '[[mTateno/メモ/文章とか文体よりも今考えていること]]'
+mandala_7_type: reference
+mandala_1: '[[mTateno/Obsidian/30年間の日記をObsidianで編集・管理しています]]'
+mandala_1_type: reference
 ---
 **2026-12-15 火曜日**
 ＞ 暗い朝。雨は降っていなそうだ。
