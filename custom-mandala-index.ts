@@ -184,7 +184,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             children: [{ type: "text", value: label }],
           }
         })
-        const top = file.data.slug === "index" || note.TopDesign === true
+        // Keep the compact layout available while trying one design at every depth.
+        const top = true
         const grid: Element = {
           type: "element",
           tagName: "nav",
