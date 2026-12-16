@@ -153,7 +153,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    background:var(--highlight);
    border-color:var(--secondary);
  }
+ .center article:has(.markdown-preview-view > nav.mandala-index:last-child) + hr {visibility:hidden}
  @media(max-width:520px) {
+   .mandala-index.mandala-top {padding:5.4%;gap:1.6%}
    .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
  `,
