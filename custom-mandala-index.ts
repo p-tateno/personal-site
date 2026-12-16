@@ -84,12 +84,14 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index.mandala-top > [data-slot][data-photo] {
    background-image:var(--cell-photo);background-position:center;background-size:cover;opacity:1;
  }
+ .mandala-index.mandala-top > [data-slot="0"][data-photo],
+ .mandala-index.mandala-top > a[data-slot="0"][data-photo]:is(:hover,:focus-visible),
  .mandala-index.mandala-top > a.internal[data-photo],
  .mandala-index.mandala-top > a.internal[data-photo]:is(:hover,:focus-visible) {
    background:linear-gradient(#0009,#0009),var(--cell-photo) center/cover;
    color:white!important;text-shadow:0 1px 3px #000;
  }
- .mandala-index a[data-photo] .mandala-summary {color:white}
+ .mandala-index [data-photo] .mandala-summary {color:white}
  .mandala-index a[data-photo]:is(:hover,:focus-visible) {outline:2px solid var(--secondary)}
  .center h1.mandala-article-title {margin:1.5rem 0 .4rem;line-height:1.35;overflow-wrap:anywhere}
  .mandala-article-title + .content-meta {margin:0 0 1rem}
@@ -203,6 +205,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               tagName: "a",
               properties: {
                 "data-slot": "0",
+                ...photo,
                 href: "/",
                 title: "トップページへ戻る",
                 "aria-label": label + "、トップページへ戻る",

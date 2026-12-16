@@ -9,6 +9,7 @@ mandala_role: root
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
 mandala_7_image: attachments/mandala-8788f699c125bf7e3089c1f13e239c3075321186fe01767fa8f2731937f98d67.jpg
+mandala_0_image: attachments/mandala-302934f186ce529d1755a0fed3966c14300d0fd91549696af9359f2f58b396bd.jpg
 mandala_summary: 10年後の自分にむけて
 ---
 
