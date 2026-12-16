@@ -29,6 +29,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           script: `(() => {
      const grid = document.querySelector('nav.mandala-index')
      if (!grid) return
+     const band = grid.closest('.mandala-band')
+     if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
      const key = 'mandala:next'
      try {
        const next = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -75,9 +77,34 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index a.internal{color:var(--dark);border-color:var(--lightgray);font-weight:500}
  .mandala-index a.internal:hover{border-color:var(--secondary)}
  .mandala-index [data-slot="0"]{font-size:clamp(13px,4cqw,19px);line-height:1.6}
- .mandala-index:not(.mandala-top){max-width:360px}
+ .mandala-band {
+   width:100%;
+   box-sizing:border-box;
+   padding-block:2%;
+   margin:0 0 1.1rem;
+   background:color-mix(in srgb,var(--light) 96%,var(--dark));
+ }
+ .mandala-band > .mandala-index {
+   box-sizing:border-box;
+   width:clamp(min(92%, 320px),43%,100%);
+   max-width:none;
+   margin:0 auto;
+   aspect-ratio:1;
+   grid-template-rows:repeat(3,minmax(0,1fr));
+   gap:1.9%;
+   padding:0.55%;
+   background:var(--light);
+ }
+ .mandala-band > .mandala-index > * {
+   width:100%;height:100%;min-height:0;overflow-wrap:anywhere;
+ }
+ .mandala-band > .mandala-index > [data-slot="0"] {color:var(--dark)}
+ @media(max-width:540px){
+   .mandala-band{padding-block:4%}
+   .mandala-band > .mandala-index{padding:1.2%}
+ }
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
- body:has(nav.mandala-top) #site-topbar .site-section,
+ body:has(nav.mandala-index) #site-topbar .site-section,
  .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
  .mandala-index.mandala-top {
    box-sizing:border-box;
@@ -157,12 +184,21 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             children: [{ type: "text", value: label }],
           }
         })
-        tree.children.unshift({
+        const top = file.data.slug === "index" || note.TopDesign === true
+        const grid: Element = {
           type: "element",
           tagName: "nav",
-          properties: { className: file.data.slug === "index" || note.TopDesign === true
-            ? ["mandala-index", "mandala-top"] : ["mandala-index"], "aria-label": "Mandala Index" },
+          properties: {
+            className: top ? ["mandala-index", "mandala-top"] : ["mandala-index"],
+            "aria-label": "Mandala Index",
+          },
           children,
+        }
+        tree.children.unshift(top ? grid : {
+          type: "element",
+          tagName: "div",
+          properties: { className: ["mandala-band"] },
+          children: [grid],
         })
       },
     ],
