@@ -189,6 +189,27 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    .mandala-index.mandala-top {padding:5.4%;gap:1.6%}
    .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
+ @media (max-width:520px) and (orientation:portrait) {
+   .mandala-index.mandala-top {padding:0;background:transparent;gap:1.43%}
+   .mandala-index.mandala-top > [data-slot] {
+     grid-template-columns:minmax(0,1fr);align-content:center;overflow:hidden;
+     padding:4%;line-height:1.25;font-size:clamp(11px,3.8cqw,17px);
+     row-gap:.24em;-webkit-text-size-adjust:100%;
+   }
+   .mandala-index.mandala-top .mandala-label,
+   .mandala-index.mandala-top .mandala-summary {
+     display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;
+     width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;
+     word-break:normal;line-break:normal;text-wrap:wrap;
+   }
+   .mandala-index.mandala-top .mandala-label {-webkit-line-clamp:5}
+   .mandala-index.mandala-top .mandala-label:has(+small) {
+     -webkit-line-clamp:4;font-size:clamp(10px,3.55cqw,16px)
+   }
+   .mandala-index.mandala-top .mandala-summary {
+     -webkit-line-clamp:2;font-size:clamp(9px,2.8cqw,13px);line-height:1.2
+   }
+ }
  `,
         },
       ],
@@ -210,7 +231,12 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
             ? { "data-photo": "true", "data-photo-path": image, style: "--cell-photo:url(/" + image + ")" } : {}
           const summary = (p === 0 ? note : dest)?.mandala_summary
-          const cellContent: Element["children"] = [{ type: "text", value: label }]
+          const cellContent: Element["children"] = label ? [{
+            type: "element",
+            tagName: "span",
+            properties: { className: ["mandala-label"] },
+            children: [{ type: "text", value: label }],
+          }] : []
           if (typeof summary === "string" && summary.trim()) {
             cellContent.push({
               type: "element",
