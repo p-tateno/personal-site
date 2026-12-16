@@ -81,6 +81,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--light);border:1px solid var(--lightgray);color:var(--dark);text-wrap:balance}
  .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){background:var(--highlight);border-color:var(--secondary)}
  .mandala-index > span{opacity:.35}
+ .mandala-index.mandala-top > [data-slot][data-photo] {
+   background-image:var(--cell-photo);background-position:center;background-size:cover;opacity:1;
+ }
+ .mandala-index.mandala-top > a.internal[data-photo],
+ .mandala-index.mandala-top > a.internal[data-photo]:is(:hover,:focus-visible) {
+   background:linear-gradient(#0009,#0009),var(--cell-photo) center/cover;
+   color:white!important;text-shadow:0 1px 3px #000;
+ }
+ .mandala-index a[data-photo] .mandala-summary {color:white}
+ .mandala-index a[data-photo]:is(:hover,:focus-visible) {outline:2px solid var(--secondary)}
  .center h1.mandala-article-title {margin:1.5rem 0 .4rem;line-height:1.35;overflow-wrap:anywhere}
  .mandala-article-title + .content-meta {margin:0 0 1rem}
  .mandala-index > [data-slot]:has(.mandala-summary) {
@@ -174,6 +184,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               : undefined
           const dest = id ? notes.get(id) : undefined
           const label = p === 0 ? note.mandala_title : dest ? dest.mandala_title : ""
+          const image = note[key + "_image"]
+          const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
+            ? { "data-photo": "true", style: "--cell-photo:url(/" + image + ")" } : {}
           const summary = (p === 0 ? note : dest)?.mandala_summary
           const cellContent: Element["children"] = [{ type: "text", value: label }]
           if (typeof summary === "string" && summary.trim()) {
@@ -201,6 +214,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             tagName: p === 0 ? "strong" : dest ? "a" : "span",
             properties: {
               "data-slot": String(p),
+              ...photo,
               ...(dest
                 ? {
                     href:
