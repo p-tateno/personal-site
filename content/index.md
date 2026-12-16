@@ -3,11 +3,8 @@ title: mTateno
 pageTitle: mTateno
 created: 2026-10-31
 last: 2026-11-16
-tags:
-- 葬儀
-- 訃報
-- 告別式
-mandala_title: 10年後の自分へ、何を残す？
+tags: null
+mandala_title: mTateno
 mandala_role: root
 mandala_4: '[[mTateno/Diary/index]]'
 mandala_4_type: reference
@@ -23,6 +20,8 @@ mandala_2: '[[mTateno/走る・動く/北海道マラソン 2026]]'
 mandala_2_type: reference
 mandala_1: '[[mTateno/メモ/文章とか文体よりも今考えていること]]'
 mandala_1_type: reference
+mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
+mandala_8_type: reference
 ---
 
 <small>10年後の自分へ :</small>
