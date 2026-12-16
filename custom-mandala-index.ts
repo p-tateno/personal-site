@@ -53,14 +53,63 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        ;(band || grid).after(heading, meta)
      }
      const key = 'mandala:next'
+     const canonical = href => new URL(href,location.href).pathname.replace(/[/]$/, '') || '/'
      try {
        const next = JSON.parse(sessionStorage.getItem(key) || 'null')
        sessionStorage.removeItem(key)
-       if (next && next.to === location.href && next.from === document.referrer &&
+       if (next && canonical(next.to) === canonical(location.href) && next.from === document.referrer &&
+           new URL(next.from).origin === location.origin &&
            history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
-         history.replaceState({...history.state, mandalaFrom:next.from, mandalaPhoto:next.photo}, '')
+         history.replaceState({...history.state, mandalaFrom:next.from, mandalaPhoto:next.photo, mandalaTrail:next.trail}, '')
        }
      } catch {}
+     const home = {path:'/', title:grid.dataset.homeTitle || 'mTateno'}
+     const local = path => typeof path === 'string' && path.startsWith('/') &&
+       !path.startsWith('//') && new URL(path,location.href).origin === location.origin
+     let trail = [home]
+     try {
+       const saved = history.state?.mandalaTrail
+       if (Array.isArray(saved) && saved.every(step => local(step.path) && typeof step.title === 'string'))
+         trail = saved.slice()
+     } catch {}
+     const current = {path:location.pathname, title:grid.querySelector('[data-slot="0"] .mandala-label').textContent,
+                      photo:history.state?.mandalaPhoto}
+     const seen = trail.findIndex(step => canonical(step.path) === canonical(current.path))
+     if (seen >= 0) trail.length = seen
+     trail.push(current)
+     if (!titleCell) trail = [home]
+     try { history.replaceState({...history.state, mandalaTrail:trail}, '') } catch {}
+     function remember(a, steps, photo) {
+       try {
+         sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo,trail:steps}))
+       } catch {}
+     }
+     if (titleCell) {
+       const nav = document.createElement('nav')
+       nav.className = 'mandala-trail'
+       nav.setAttribute('aria-label','マンダラのパンくず')
+       const visible = trail.length > 4 ? [0,-1,trail.length-2,trail.length-1] : trail.map((_,i)=>i)
+       for (const index of visible) {
+         if (nav.childElementCount) {
+           const divider = document.createElement('span')
+           divider.textContent = '›'
+           divider.setAttribute('aria-hidden','true')
+           nav.append(divider)
+         }
+         const link = index >= 0 && index < trail.length-1
+         const item = document.createElement(link ? 'a' : 'span')
+         item.textContent = index < 0 ? '…' : trail[index].title
+         if (link) {
+           item.href = trail[index].path
+           item.addEventListener('click', event => {
+             if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+               remember(item,trail.slice(0,index),trail[index].photo)
+           })
+         } else if (index >= 0) item.setAttribute('aria-current','page')
+         nav.append(item)
+       }
+       ;(band || grid).before(nav)
+     }
      const center = grid.querySelector('a[data-slot="0"]')
      if (center && history.state?.mandalaFrom) {
        const path = history.state.mandalaPhoto
@@ -84,7 +133,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          }
          return
        }
-       try { sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo:a.dataset.photoPath})) } catch {}
+       remember(a,trail,a.dataset.photoPath)
      })
    })()`,
         },
@@ -93,6 +142,17 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
         {
           inline: true,
           content: `
+ .center nav.mandala-trail {
+   display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem;
+   margin:0 0 .65rem;font-size:.8rem;line-height:1.45;color:var(--gray);
+ }
+ .center nav.mandala-trail > :is(a,span) {
+   font-size:inherit;overflow-wrap:anywhere;min-width:0;
+ }
+ .center nav.mandala-trail a {padding:.3rem 0;font-weight:500;text-decoration:none;color:var(--secondary)}
+ .center nav.mandala-trail a:is(:hover,:focus-visible) {text-decoration:underline}
+ .center nav.mandala-trail [aria-current] {color:var(--dark);font-weight:600}
+ @media(max-width:520px){.center nav.mandala-trail{font-size:.75rem;gap:0 .35rem}}
  .mandala-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:510px;margin:1.25rem auto;container-type:inline-size}
  .mandala-index>*{aspect-ratio:1;display:grid;place-items:center;box-sizing:border-box;border-radius:5px;padding:5%;text-align:center;font-size:clamp(13px,4cqw,19px);line-height:1.55;background:var(--lightgray);min-width:0}
  .mandala-index a.internal{padding:5%;border:1px solid var(--secondary);color:var(--secondary);background:var(--light);text-decoration:none}
@@ -289,6 +349,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           properties: {
             className: top ? ["mandala-index", "mandala-top"] : ["mandala-index"],
             "aria-label": "Mandala Index",
+            "data-home-title": notes.get("index")?.mandala_title || "mTateno",
           },
           children,
         }
