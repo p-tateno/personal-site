@@ -18,6 +18,19 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
     ids.set(("[[mTateno/" + f.slice(0, -3) + "]]").normalize("NFC"), slug)
     notes.set(slug, meta)
   }
+  // Resolve only published references. A unique image also works on direct entry.
+  const incoming = new Map<string, Set<string>>()
+  for (const source of notes.values()) {
+    for (let slot = 1; slot <= 8; slot++) {
+      const key = "mandala_" + slot
+      if (source[key + "_type"] !== "reference") continue
+      const target = ids.get(String(source[key]).normalize("NFC"))
+      if (!target || target === "index") continue
+      const images = incoming.get(target) ?? new Set<string>()
+      images.add(String(source[key + "_image"] || ""))
+      incoming.set(target, images)
+    }
+  }
   return {
     name: "MandalaIndex",
     externalResources: () => ({
@@ -45,11 +58,17 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        sessionStorage.removeItem(key)
        if (next && next.to === location.href && next.from === document.referrer &&
            history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
-         history.replaceState({...history.state, mandalaFrom:next.from}, '')
+         history.replaceState({...history.state, mandalaFrom:next.from, mandalaPhoto:next.photo}, '')
        }
      } catch {}
      const center = grid.querySelector('a[data-slot="0"]')
      if (center && history.state?.mandalaFrom) {
+       const path = history.state.mandalaPhoto
+       if (path && center.dataset.incoming?.split(' ').includes(path) &&
+           /^attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(path)) {
+         center.dataset.photo = 'true'
+         center.style.setProperty('--cell-photo', 'url(/' + path + ')')
+       }
        center.href = history.state.mandalaFrom
        center.title = '直前のMandalaへ戻る'
        center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
@@ -65,7 +84,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          }
          return
        }
-       try { sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href})) } catch {}
+       try { sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo:a.dataset.photoPath})) } catch {}
      })
    })()`,
         },
@@ -186,9 +205,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               : undefined
           const dest = id ? notes.get(id) : undefined
           const label = p === 0 ? note.mandala_title : dest ? dest.mandala_title : ""
-          const image = note[key + "_image"]
+          const options = p === 0 && !note.mandala_0_image ? incoming.get(String(file.data.slug)) : undefined
+          const image = note[key + "_image"] || (options?.size === 1 ? [...options][0] : undefined)
           const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
-            ? { "data-photo": "true", style: "--cell-photo:url(/" + image + ")" } : {}
+            ? { "data-photo": "true", "data-photo-path": image, style: "--cell-photo:url(/" + image + ")" } : {}
           const summary = (p === 0 ? note : dest)?.mandala_summary
           const cellContent: Element["children"] = [{ type: "text", value: label }]
           if (typeof summary === "string" && summary.trim()) {
@@ -205,6 +225,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               tagName: "a",
               properties: {
                 "data-slot": "0",
+                ...(options && options.size > 1 ? { "data-incoming": [...options].join(" ") } : {}),
                 ...photo,
                 href: "/",
                 title: "トップページへ戻る",
