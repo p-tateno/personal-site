@@ -1,6 +1,8 @@
 ---
 created: 2026-10-26
 pageTitle: このサイトについて
+mandala_title: about
+mandala_role: root
 ---
 
 20年後の自分へ向けて書いています。
