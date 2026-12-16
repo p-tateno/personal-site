@@ -60,7 +60,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        if (next && canonical(next.to) === canonical(location.href) && next.from === document.referrer &&
            new URL(next.from).origin === location.origin &&
            history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
-         history.replaceState({...history.state, mandalaFrom:next.from, mandalaPhoto:next.photo, mandalaTrail:next.trail}, '')
+         history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail}, '')
        }
      } catch {}
      const home = {path:'/', title:grid.dataset.homeTitle || 'mTateno'}
@@ -110,16 +110,17 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        }
        ;(band || grid).before(nav)
      }
-     const center = grid.querySelector('a[data-slot="0"]')
-     if (center && history.state?.mandalaFrom) {
-       const path = history.state.mandalaPhoto
+     const center = titleCell
+     const parentStep = trail[trail.length - 2] || home
+     if (center) {
+       const path = current.photo
        if (path && center.dataset.incoming?.split(' ').includes(path) &&
            /^attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(path)) {
          center.dataset.photo = 'true'
          center.style.setProperty('--cell-photo', 'url(/' + path + ')')
        }
-       center.href = history.state.mandalaFrom
-       center.title = '直前のMandalaへ戻る'
+       center.href = parentStep.path
+       center.title = parentStep.title + 'へ戻る'
        center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
      }
      grid.addEventListener('click', event => {
@@ -127,10 +128,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey ||
            event.ctrlKey || event.shiftKey || event.altKey) return
        if (a === center) {
-         if (history.state?.mandalaFrom) {
-           event.preventDefault()
-           history.back()
-         }
+         remember(center,trail.slice(0,-2),parentStep.photo)
          return
        }
        remember(a,trail,a.dataset.photoPath)
