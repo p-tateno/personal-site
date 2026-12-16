@@ -31,6 +31,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      if (!grid) return
      const band = grid.closest('.mandala-band')
      if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
+     const meta = grid.closest('.center')?.querySelector(':scope > .page-header .content-meta')
+     if (meta && grid.querySelector('a[data-slot="0"]')) (band || grid).after(meta)
      const key = 'mandala:next'
      try {
        const next = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -44,7 +46,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      if (center && history.state?.mandalaFrom) {
        center.href = history.state.mandalaFrom
        center.title = '直前のMandalaへ戻る'
-       center.setAttribute('aria-label', center.textContent + '、' + center.title)
+       center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
      }
      grid.addEventListener('click', event => {
        const a = event.target.closest('a[data-slot]')
@@ -72,7 +74,19 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index a.internal:is(:hover,:focus-visible){background:var(--highlight)}
  .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--light);border:1px solid var(--lightgray);color:var(--dark);text-wrap:balance}
  .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){background:var(--highlight);border-color:var(--secondary)}
- .mandala-index span{opacity:.35}
+ .mandala-index > span{opacity:.35}
+ .mandala-index + .content-meta {margin:0 0 1rem}
+ .mandala-index > [data-slot]:has(.mandala-summary) {
+   align-content:center;row-gap:.35em;overflow:hidden;grid-template-columns:minmax(0,1fr);
+ }
+ .mandala-index .mandala-summary {
+   color:var(--darkgray);font-weight:400;font-size:clamp(10px,2.9cqw,14px);
+   line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;
+   -webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;
+ }
+ @container (max-width:400px) {
+   .mandala-index .mandala-summary {-webkit-line-clamp:2}
+ }
  .mandala-index{max-width:450px;gap:7px}
  .mandala-index a.internal{color:var(--dark);border-color:var(--lightgray);font-weight:500}
  .mandala-index a.internal:hover{border-color:var(--secondary)}
@@ -151,6 +165,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               : undefined
           const dest = id ? notes.get(id) : undefined
           const label = p === 0 ? note.mandala_title : dest ? dest.mandala_title : ""
+          const summary = (p === 0 ? note : dest)?.mandala_summary
+          const cellContent: Element["children"] = [{ type: "text", value: label }]
+          if (typeof summary === "string" && summary.trim()) {
+            cellContent.push({
+              type: "element",
+              tagName: "small",
+              properties: { className: ["mandala-summary"], title: summary },
+              children: [{ type: "text", value: summary }],
+            })
+          }
           if (p === 0 && file.data.slug !== "index")
             return {
               type: "element",
@@ -161,7 +185,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                 title: "トップページへ戻る",
                 "aria-label": label + "、トップページへ戻る",
               },
-              children: [{ type: "text", value: label }],
+              children: cellContent,
             }
           return {
             type: "element",
@@ -181,7 +205,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                   ? { "aria-hidden": "true" }
                   : {}),
             },
-            children: [{ type: "text", value: label }],
+            children: cellContent,
           }
         })
         // Keep the compact layout available while trying one design at every depth.

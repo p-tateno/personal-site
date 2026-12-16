@@ -6,6 +6,7 @@ mandala_3: '[[mTateno/Diary/2026年10月]]'
 mandala_3_type: reference
 mandala_2: '[[mTateno/Diary/2026年11月]]'
 mandala_2_type: reference
+mandala_summary: メモのような日記のような
 ---
 **2026-12-15 火曜日**
 ＞ 暗い朝。雨は降っていなそうだ。
