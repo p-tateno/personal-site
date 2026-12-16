@@ -6,7 +6,7 @@ import { slugifyFilePath } from "@quartz-community/utils"
 import type { FilePath } from "./quartz/util/path"
 const order = [4, 5, 6, 3, 0, 7, 2, 1, 8]
 export const MandalaIndex: QuartzTransformerPlugin = () => {
-  const notes = new Map<string, Record<string, string>>()
+  const notes = new Map<string, { mandala_title: string; [key: string]: unknown } & { TopDesign?: boolean }>()
   const ids = new Map<string, string>()
   for (const f of readdirSync("content", { recursive: true, encoding: "utf8" })) {
     if (!f.endsWith(".md")) continue
@@ -68,16 +68,18 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index>*{aspect-ratio:1;display:grid;place-items:center;box-sizing:border-box;border-radius:5px;padding:5%;text-align:center;font-size:clamp(13px,4cqw,19px);line-height:1.55;background:var(--lightgray);min-width:0}
  .mandala-index a.internal{padding:5%;border:1px solid var(--secondary);color:var(--secondary);background:var(--light);text-decoration:none}
  .mandala-index a.internal:is(:hover,:focus-visible){background:var(--highlight)}
- .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--secondary);color:var(--light);text-wrap:balance}
- .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){filter:brightness(.88)}
+ .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--light);border:1px solid var(--lightgray);color:var(--dark);text-wrap:balance}
+ .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){background:var(--highlight);border-color:var(--secondary)}
  .mandala-index span{opacity:.35}
  .mandala-index{max-width:450px;gap:7px}
  .mandala-index a.internal{color:var(--dark);border-color:var(--lightgray);font-weight:500}
  .mandala-index a.internal:hover{border-color:var(--secondary)}
- .mandala-index [data-slot="0"]{background:#28534b;color:white;font-size:clamp(13px,4cqw,19px);line-height:1.6}
- body:not([data-slug="index"]) .mandala-index{max-width:360px}
+ .mandala-index [data-slot="0"]{font-size:clamp(13px,4cqw,19px);line-height:1.6}
+ .mandala-index:not(.mandala-top){max-width:360px}
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
- body[data-slug="index"] .mandala-index {
+ body:has(nav.mandala-top) #site-topbar .site-section,
+ .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
+ .mandala-index.mandala-top {
    box-sizing:border-box;
    width:100%;
    max-width:none;
@@ -88,23 +90,23 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    margin:0 auto 1rem;
    background:color-mix(in srgb,var(--light) 96%,var(--dark));
  }
- body[data-slug="index"] .mandala-index > * {
+ .mandala-index.mandala-top > * {
    width:100%;
    height:100%;
    min-height:0;
    overflow-wrap:anywhere;
  }
- body[data-slug="index"] .mandala-index > :is(a.internal,span) {
+ .mandala-index.mandala-top > [data-slot] {
    background:var(--light);
    border:1px solid color-mix(in srgb,var(--dark) 38%,var(--light));
    opacity:1;
  }
- body[data-slug="index"] .mandala-index > a.internal:is(:hover,:focus-visible) {
+ .mandala-index.mandala-top > a:is(:hover,:focus-visible) {
    background:var(--highlight);
    border-color:var(--secondary);
  }
  @media(max-width:520px) {
-   body[data-slug="index"] .mandala-index > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
+   .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
  `,
         },
@@ -158,7 +160,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
         tree.children.unshift({
           type: "element",
           tagName: "nav",
-          properties: { className: ["mandala-index"], "aria-label": "Mandala Index" },
+          properties: { className: file.data.slug === "index" || note.TopDesign === true
+            ? ["mandala-index", "mandala-top"] : ["mandala-index"], "aria-label": "Mandala Index" },
           children,
         })
       },
