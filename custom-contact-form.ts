@@ -46,7 +46,8 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
           const commentsURL = "https://mtateno-comments.mitsuhiro-tateno.workers.dev/comments";
           const slug = document.body.dataset.slug || "";
           const article = document.querySelector(".center article");
-          if (endpoint && article && !article.parentElement.querySelector(".article-comments") && slug.includes("/") && !slug.endsWith("/index")
+          const showArticleComments = false;
+          if (showArticleComments && endpoint && article && !article.parentElement.querySelector(".article-comments") && slug.includes("/") && !slug.endsWith("/index")
               && !slug.startsWith("tags/") && !document.getElementById("contact-form")) {
             const section = document.createElement("section");
             section.className = "article-comments";

@@ -32,7 +32,13 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      const band = grid.closest('.mandala-band')
      if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
      const meta = grid.closest('.center')?.querySelector(':scope > .page-header .content-meta')
-     if (meta && grid.querySelector('a[data-slot="0"]')) (band || grid).after(meta)
+     const titleCell = grid.querySelector('a[data-slot="0"]')
+     if (meta && titleCell) {
+       const heading = document.createElement('h1')
+       heading.className = 'mandala-article-title'
+       heading.textContent = titleCell.firstChild.textContent
+       ;(band || grid).after(heading, meta)
+     }
      const key = 'mandala:next'
      try {
        const next = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -75,7 +81,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index [data-slot="0"]{text-decoration:none;font-weight:700;background:var(--light);border:1px solid var(--lightgray);color:var(--dark);text-wrap:balance}
  .mandala-index a[data-slot="0"]:is(:hover,:focus-visible){background:var(--highlight);border-color:var(--secondary)}
  .mandala-index > span{opacity:.35}
- .mandala-index + .content-meta {margin:0 0 1rem}
+ .center h1.mandala-article-title {margin:1.5rem 0 .4rem;line-height:1.35;overflow-wrap:anywhere}
+ .mandala-article-title + .content-meta {margin:0 0 1rem}
  .mandala-index > [data-slot]:has(.mandala-summary) {
    align-content:center;row-gap:.35em;overflow:hidden;grid-template-columns:minmax(0,1fr);
  }
