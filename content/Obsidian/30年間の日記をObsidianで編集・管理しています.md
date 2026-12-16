@@ -12,8 +12,6 @@ mandala_title: 記録する
 mandala_role: root
 mandala_3: '[[mTateno/Diary/index]]'
 mandala_3_type: reference
-mandala_7: '[[mTateno/メモ/文章とか文体よりも今考えていること]]'
-mandala_7_type: reference
 mandala_8: '[[mTateno/Obsidian/Obsidianで書いてウェブに公開するまでコマンド１つ]]'
 mandala_8_type: reference
 ---

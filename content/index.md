@@ -6,20 +6,6 @@ last: 2026-11-16
 tags: null
 mandala_title: mTateno
 mandala_role: root
-mandala_4: '[[mTateno/Diary/index]]'
-mandala_4_type: reference
-mandala_5: '[[mTateno/メモ/MacBook Proの中身を断捨離する]]'
-mandala_5_type: reference
-mandala_6: '[[mTateno/移動する/なぜ移動することが好きなのか]]'
-mandala_6_type: reference
-mandala_3: '[[mTateno/メモ/AIに任せる違和感]]'
-mandala_3_type: reference
-mandala_7: '[[mTateno/Obsidian/30年間の日記をObsidianで編集・管理しています]]'
-mandala_7_type: reference
-mandala_2: '[[mTateno/走る・動く/北海道マラソン 2026]]'
-mandala_2_type: reference
-mandala_1: '[[mTateno/メモ/文章とか文体よりも今考えていること]]'
-mandala_1_type: reference
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
 ---

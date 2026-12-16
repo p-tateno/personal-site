@@ -8,8 +8,6 @@ tags:
 - AI
 mandala_title: 公開する
 mandala_role: root
-mandala_7: '[[mTateno/メモ/文章とか文体よりも今考えていること]]'
-mandala_7_type: reference
 mandala_2: '[[mTateno/メモ/AIに任せる違和感]]'
 mandala_2_type: reference
 mandala_1: '[[mTateno/Obsidian/30年間の日記をObsidianで編集・管理しています]]'
