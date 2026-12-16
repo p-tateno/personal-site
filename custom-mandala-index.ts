@@ -77,6 +77,35 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index [data-slot="0"]{background:#28534b;color:white;font-size:clamp(13px,4cqw,19px);line-height:1.6}
  body:not([data-slug="index"]) .mandala-index{max-width:360px}
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
+ body[data-slug="index"] .mandala-index {
+   box-sizing:border-box;
+   width:100%;
+   max-width:none;
+   aspect-ratio:1;
+   grid-template-rows:repeat(3,minmax(0,1fr));
+   gap:1.82%;
+   padding:10.8%;
+   margin:0 auto 1rem;
+   background:color-mix(in srgb,var(--light) 96%,var(--dark));
+ }
+ body[data-slug="index"] .mandala-index > * {
+   width:100%;
+   height:100%;
+   min-height:0;
+   overflow-wrap:anywhere;
+ }
+ body[data-slug="index"] .mandala-index > :is(a.internal,span) {
+   background:var(--light);
+   border:1px solid color-mix(in srgb,var(--dark) 38%,var(--light));
+   opacity:1;
+ }
+ body[data-slug="index"] .mandala-index > a.internal:is(:hover,:focus-visible) {
+   background:var(--highlight);
+   border-color:var(--secondary);
+ }
+ @media(max-width:520px) {
+   body[data-slug="index"] .mandala-index > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
+ }
  `,
         },
       ],
