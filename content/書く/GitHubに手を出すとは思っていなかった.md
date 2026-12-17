@@ -5,6 +5,8 @@ tags:
 - GitHub
 - Obsidian
 - AI
+aliases:
+- Obsidian/GitHubに手を出すとは思っていなかった
 ---
 ついにGitHubでウェブサイトを公開した。
 

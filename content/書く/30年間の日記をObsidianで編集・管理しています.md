@@ -8,16 +8,9 @@ tags:
 - DayOne
 - iphone
 - googlephoto
-mandala_title: 記録する
-mandala_role: root
-mandala_3: '[[mTateno/Diary/index]]'
-mandala_3_type: reference
-mandala_8: '[[mTateno/Obsidian/Obsidianで書いてウェブに公開するまでコマンド１つ]]'
-mandala_8_type: reference
-mandala_3_title: 日記
-mandala_3_summary: メモのような日記のような
-mandala_8_title: Obsidianで書いてウェブに公開するまでコマンド１つ
-mandala_8_summary: ''
+publish: true
+aliases:
+- Obsidian/30年間の日記をObsidianで編集・管理しています
 ---
 Macとの出会いから話しを始めます。
 

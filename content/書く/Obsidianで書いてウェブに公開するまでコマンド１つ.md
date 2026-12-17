@@ -6,12 +6,9 @@ tags:
 - GitHub
 - Obsidian
 - AI
-mandala_title: Obsidianで書いてウェブに公開するまでコマンド１つ
-mandala_role: root
-mandala_1: '[[mTateno/Obsidian/30年間の日記をObsidianで編集・管理しています]]'
-mandala_1_type: reference
-mandala_1_title: 記録する
-mandala_1_summary: ''
+publish: true
+aliases:
+- Obsidian/Obsidianで書いてウェブに公開するまでコマンド１つ
 ---
 [[GitHubに手を出すとは思っていなかった]]　からのつづき。
 
