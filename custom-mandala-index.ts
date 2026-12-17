@@ -7,15 +7,17 @@ import type { FilePath } from "./quartz/util/path"
 const order = [4, 5, 6, 3, 0, 7, 2, 1, 8]
 export const MandalaIndex: QuartzTransformerPlugin = () => {
   const notes = new Map<string, { mandala_title: string; [key: string]: unknown } & { TopDesign?: boolean }>()
+  const filenames = new Map<string, string>()
   const ids = new Map<string, string>()
   for (const f of readdirSync("content", { recursive: true, encoding: "utf8" })) {
     if (!f.endsWith(".md")) continue
     const src = readFileSync("content/" + f, "utf8")
     const raw = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(src)
-    if (!raw || !/^mandala_title:/m.test(raw[1])) continue
-    const meta = parse(raw[1])
     const slug = slugifyFilePath(f as FilePath)
     ids.set(("[[mTateno/" + f.slice(0, -3) + "]]").normalize("NFC"), slug)
+    filenames.set(slug, f.split("/").pop()!.slice(0, -3))
+    if (!raw || !/^mandala_title:/m.test(raw[1])) continue
+    const meta = parse(raw[1])
     notes.set(slug, meta)
   }
   // Resolve only published references. A unique image also works on direct entry.
@@ -283,12 +285,17 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               ? ids.get(String(note[key] || "").normalize("NFC"))
               : undefined
           const dest = id ? notes.get(id) : undefined
-          const label = p === 0 ? note.mandala_title : dest ? dest.mandala_title : ""
+          const localTitle = note[key + "_title"]
+          const localSummary = note[key + "_summary"]
+          const label = p === 0 ? note.mandala_title : !id ? "" :
+            typeof localTitle === "string" && localTitle.trim() ? localTitle.trim() :
+            dest?.mandala_title ?? filenames.get(id) ?? ""
           const options = p === 0 && !note.mandala_0_image ? incoming.get(String(file.data.slug)) : undefined
           const image = note[key + "_image"] || (options?.size === 1 ? [...options][0] : undefined)
           const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
             ? { "data-photo": "true", "data-photo-path": image, style: "--cell-photo:url(/" + image + ")" } : {}
-          const summary = (p === 0 ? note : dest)?.mandala_summary
+          const summary = p === 0 ? note.mandala_summary :
+            id && typeof localSummary === "string" ? localSummary : dest?.mandala_summary
           const cellContent: Element["children"] = label ? [{
             type: "element",
             tagName: "span",
@@ -319,11 +326,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             }
           return {
             type: "element",
-            tagName: p === 0 ? "strong" : dest ? "a" : "span",
+            tagName: p === 0 ? "strong" : id ? "a" : "span",
             properties: {
               "data-slot": String(p),
               ...photo,
-              ...(dest
+              ...(id
                 ? {
                     href:
                       "/" +
