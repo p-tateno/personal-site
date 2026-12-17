@@ -6,10 +6,8 @@ tags:
 - GitHub
 - Obsidian
 - AI
-mandala_title: 公開する
+mandala_title: Obsidianで書いてウェブに公開するまでコマンド１つ
 mandala_role: root
-mandala_2: '[[mTateno/書く/AIに任せる違和感]]'
-mandala_2_type: reference
 mandala_1: '[[mTateno/Obsidian/30年間の日記をObsidianで編集・管理しています]]'
 mandala_1_type: reference
 ---
