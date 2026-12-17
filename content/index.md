@@ -8,9 +8,6 @@ mandala_title: mTateno
 mandala_role: root
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
-mandala_1_image: attachments/mandala-302934f186ce529d1755a0fed3966c14300d0fd91549696af9359f2f58b396bd.jpg
-mandala_0_image: attachments/mandala-302934f186ce529d1755a0fed3966c14300d0fd91549696af9359f2f58b396bd.jpg
-mandala_0_full: true
 mandala_summary: 20年後の自分へ向けて
 ---
 
@@ -19,11 +16,11 @@ mandala_summary: 20年後の自分へ向けて
 ==今すぐに、歩いて30km先の家に帰れる？==
 ==今すぐに、登山してテント泊できる？==
 
----
-**2026-12-17 木曜日**
-＞ もちろん暗い朝。今日は雨の予報。走れない。
-▶ [[Diary]]
 
 ---
-
-▶ [[contact|コンタクト]]する場合はこちらからお願いします。
+▶ [[MacBook Proの中身を断捨離する]]（2026-11-23）
+▶ [[文章とか文体よりも今考えていること]]（2026-11-22）
+▶ [[なぜ移動することが好きなのか]]（2026-11-21）
+▶ [[30年間の日記をObsidianで編集・管理しています]]（2026-11-02）
+▶ [[Obsidianで書いてウェブに公開するまでコマンド１つ]]（2026-10-28）
+▶ [[GitHubに手を出すとは思っていなかった]]（2026-10-26）
