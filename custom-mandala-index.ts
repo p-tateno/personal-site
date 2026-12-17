@@ -194,7 +194,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    box-sizing:border-box;
    padding-block:2%;
    margin:0 0 1.1rem;
-   background:color-mix(in srgb,var(--light) 97.4%,var(--dark));
+   background:transparent;
  }
  .mandala-band > .mandala-index {
    box-sizing:border-box;
@@ -227,7 +227,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    gap:1.82%;
    padding:10.8%;
    margin:0 auto 1rem;
-   background:color-mix(in srgb,var(--light) 97.4%,var(--dark));
+   background:transparent;
  }
  .mandala-index.mandala-top > * {
    width:100%;
@@ -236,13 +236,30 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    overflow-wrap:anywhere;
  }
  .mandala-index.mandala-top > [data-slot] {
-   background:var(--light);
-   border:1px solid color-mix(in srgb,var(--dark) 38%,var(--light));
-   opacity:1;
+   border:0;opacity:1;
+   background-color:var(--lightgray);
  }
- .mandala-index.mandala-top > a:is(:hover,:focus-visible) {
-   background:var(--highlight);
-   border-color:var(--secondary);
+ .mandala-index.mandala-top > a:not([data-photo]):is(:hover,:focus-visible) {
+   background-color:var(--highlight);
+ }
+ html:not([saved-theme="dark"]) .center .mandala-index.mandala-top {
+   background-color:#fff;
+ }
+ html:not([saved-theme="dark"]) .mandala-index.mandala-top > [data-slot]:not([data-photo]) {
+   background-color:#f5f5f5;
+   box-shadow:0 1px 5px rgb(0 0 0 / 5%);
+ }
+ html:not([saved-theme="dark"]) .mandala-index.mandala-top > [data-slot]:not([data-photo]) .mandala-label {
+   color:#101010;font-weight:700;
+ }
+ html:not([saved-theme="dark"]) .mandala-index.mandala-top > [data-slot]:not([data-photo]) .mandala-summary {
+   color:#737373;
+ }
+ html:not([saved-theme="dark"]) .mandala-index.mandala-top > a[data-slot]:not([data-photo]):is(:hover,:focus-visible) {
+   background-color:#ebebeb;
+ }
+ .mandala-index.mandala-top > a[data-slot]:focus-visible {
+   outline:2px solid var(--secondary);outline-offset:2px;
  }
  .center article:has(.markdown-preview-view > nav.mandala-index:last-child) + hr {visibility:hidden}
  @media(max-width:520px) {
