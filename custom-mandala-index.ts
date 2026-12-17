@@ -167,8 +167,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index.mandala-top > a[data-slot="0"][data-photo]:is(:hover,:focus-visible),
  .mandala-index.mandala-top > a.internal[data-photo],
  .mandala-index.mandala-top > a.internal[data-photo]:is(:hover,:focus-visible) {
-   background:linear-gradient(#0009,#0009),var(--cell-photo) center/cover;
+   background:linear-gradient(var(--mandala-shade,#0009),var(--mandala-shade,#0009)),var(--cell-photo) center/cover;
    color:white!important;text-shadow:0 1px 3px #000;
+ }
+ @media (hover:hover) and (pointer:fine) {
+   .mandala-index.mandala-top > [data-photo]:hover {--mandala-shade:transparent}
  }
  .mandala-index [data-photo] .mandala-summary {color:white}
  .mandala-index a[data-photo]:is(:hover,:focus-visible) {outline:2px solid var(--secondary)}
