@@ -295,7 +295,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
       () => (tree, file) => {
         const note = notes.get(String(file.data.slug))
         if (!note) return
-        const children = order.map((p): Element => {
+        const mosaic = note.mandala_role === "root" && note.mandala_0_full === true
+        const children = order.map((p, tile): Element => {
           const key = "mandala_" + p
           const id =
             note[key + "_type"] === "reference"
@@ -308,9 +309,13 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             typeof localTitle === "string" && localTitle.trim() ? localTitle.trim() :
             dest?.mandala_title ?? filenames.get(id) ?? ""
           const options = p === 0 && !note.mandala_0_image ? incoming.get(String(file.data.slug)) : undefined
-          const image = note[key + "_image"] || (options?.size === 1 ? [...options][0] : undefined)
+          const individual = note[key + "_image"] || (options?.size === 1 ? [...options][0] : undefined)
+          const image = mosaic ? note.mandala_0_image : individual
+          const crop = mosaic
+            ? ";background-size:300% 300%;background-position:" + (tile % 3 * 50) + "% " + (Math.floor(tile / 3) * 50) + "%"
+            : ""
           const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
-            ? { "data-photo": "true", "data-photo-path": image, style: "--cell-photo:url(/" + image + ")" } : {}
+            ? { "data-photo": "true", "data-photo-path": individual, style: "--cell-photo:url(/" + image + ")" + crop } : {}
           const summary = p === 0 ? note.mandala_summary :
             id && typeof localSummary === "string" ? localSummary : dest?.mandala_summary
           const cellContent: Element["children"] = label ? [{
