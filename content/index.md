@@ -8,6 +8,8 @@ mandala_title: mTateno
 mandala_role: root
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
+mandala_7: '[[mTateno/Mandala/コンタクト 2026-12-17]]'
+mandala_7_type: reference
 mandala_summary: 10年後の自分にむけて
 ---
 
