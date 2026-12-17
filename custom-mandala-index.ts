@@ -267,7 +267,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
  @media (max-width:520px) and (orientation:portrait) {
-   .mandala-index.mandala-top {padding:0;background:transparent;gap:1.43%}
+   .mandala-index.mandala-top {padding:0;background:transparent;width:100.5%;margin-inline:-.25%;gap:1.67%}
    .mandala-index.mandala-top > [data-slot] {
      grid-template-columns:minmax(0,1fr);align-content:center;overflow:hidden;
      padding:4%;line-height:1.25;font-size:clamp(11px,3.8cqw,17px);
