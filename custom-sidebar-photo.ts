@@ -1,19 +1,28 @@
 import { createHash } from "node:crypto"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import type { QuartzTransformerPlugin } from "./quartz/plugins/types"
 
-// PUBLIC/p-images/sidebar.jpg を差し替えて publish するだけで写真を交換できます。
+import { slugifyFilePath } from "@quartz-community/utils"
+import type { FilePath } from "./quartz/util/path"
+
+// Keep the original portrait after a rename. An explicit sidebar.jpg wins.
+const portrait = "fdbe2976a7b3da4b7fd985c4b8b4443a40a70a2158e6a05718c3edd8598a9584"
 export const CustomSidebarPhoto: QuartzTransformerPlugin = () => ({
   name: "CustomSidebarPhoto",
   externalResources({ argv, cfg }) {
-    const imagePath = "p-images/sidebar.jpg"
-    if (!existsSync(join(argv.directory, imagePath))) return {}
+    const dir = join(argv.directory, "p-images")
+    if (!existsSync(dir)) return {}
+    const name = existsSync(join(dir, "sidebar.jpg")) ? "sidebar.jpg" :
+      readdirSync(dir).sort().find(file => /\.jpe?g$/i.test(file) &&
+        createHash("sha256").update(readFileSync(join(dir, file))).digest("hex") === portrait)
+    if (!name) return {}
+    const imagePath = "p-images/" + name
     const version = createHash("sha256")
       .update(readFileSync(join(argv.directory, imagePath)))
       .digest("hex").slice(0, 12)
     const basePath = new URL(`https://${cfg.configuration.baseUrl}`).pathname.replace(/\/$/, "")
-    const src = `${basePath}/${imagePath}?v=${version}`
+    const src = `${basePath}/${slugifyFilePath(imagePath as FilePath)}?v=${version}`
     return {
       css: [{ inline: true, content: `
         .sidebar.left .sidebar-photo {

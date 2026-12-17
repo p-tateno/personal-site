@@ -3,6 +3,7 @@ created: 2026-10-26
 pageTitle: このサイトについて
 mandala_title: about
 mandala_role: root
+mandala_8_image: attachments/mandala-62c505073e0071344003ebac5c810a2ba27f006829f48ee1fe16f252abe7094c.jpg
 ---
 
 20年後の自分へ向けて書いています。
@@ -32,5 +33,5 @@ mandala_role: root
 毎日、面白がって楽しくやってます。
 [面白いことがあればメールしてください](mailto:mail@mtateno.com)
 
-![[sidebar.jpg|300]]
+![[garigarikun.jpg|300]]
 <small>北海道マラソン2026 完走</small>
