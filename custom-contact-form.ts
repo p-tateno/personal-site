@@ -46,9 +46,18 @@ export const CustomContactForm: QuartzTransformerPlugin = () => ({
           const commentsURL = "https://mtateno-comments.mitsuhiro-tateno.workers.dev/comments";
           const slug = document.body.dataset.slug || "";
           const article = document.querySelector(".center article");
-          const showArticleComments = false;
-          if (showArticleComments && endpoint && article && !article.parentElement.querySelector(".article-comments") && slug.includes("/") && !slug.endsWith("/index")
-              && !slug.startsWith("tags/") && !document.getElementById("contact-form")) {
+          function hasArticleText(article) {
+            const content = article?.querySelector(".markdown-preview-view");
+            if (!content) return false;
+            const body = content.cloneNode(true);
+            for (const node of body.querySelectorAll(
+              ".mandala-index, .mandala-band, .mandala-trail, .mandala-article-title, .content-meta, script, style, template, [hidden]"
+            )) node.remove();
+            return Boolean(body.textContent.trim());
+          }
+          if (endpoint && slug && slug !== "index" && slug !== "404" && !slug.startsWith("tags/")
+              && article && !article.parentElement.querySelector(".article-comments")
+              && !document.getElementById("contact-form") && hasArticleText(article)) {
             const section = document.createElement("section");
             section.className = "article-comments";
             section.innerHTML = \`

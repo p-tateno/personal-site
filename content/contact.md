@@ -16,7 +16,7 @@
       <label for="contact-message">メッセージ <span>必須</span></label>
       <textarea id="contact-message" name="message" rows="7" maxlength="10000" required></textarea>
     </div>
-    <div class="contact-honeypot" aria-hidden="true">
+    <div class="contact-honeypot" aria-hidden="true" hidden style="display: none !important;">
       <label for="contact-extra">この欄は空欄にしてください</label>
       <input id="contact-extra" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
     </div>
