@@ -4,10 +4,12 @@ mandala_title: かんがえる
 mandala_role: root
 mandala_5: '[[mTateno/走る・動く/北海道マラソン 2026]]'
 mandala_5_type: reference
-mandala_2: '[[mTateno/メモ/AIに任せる違和感]]'
+mandala_2: '[[mTateno/書く/AIに任せる違和感]]'
 mandala_2_type: reference
 mandala_8: '[[mTateno/Obsidian/Obsidianで書いてウェブに公開するまでコマンド１つ]]'
 mandala_8_type: reference
+aliases:
+- メモ/MacBook Proの中身を断捨離する
 ---
 MacBookを完全に初期化することにした。
 
