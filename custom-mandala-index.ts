@@ -194,7 +194,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    box-sizing:border-box;
    padding-block:2%;
    margin:0 0 1.1rem;
-   background:color-mix(in srgb,var(--light) 96%,var(--dark));
+   background:color-mix(in srgb,var(--light) 97.4%,var(--dark));
  }
  .mandala-band > .mandala-index {
    box-sizing:border-box;
@@ -227,7 +227,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    gap:1.82%;
    padding:10.8%;
    margin:0 auto 1rem;
-   background:color-mix(in srgb,var(--light) 96%,var(--dark));
+   background:color-mix(in srgb,var(--light) 97.4%,var(--dark));
  }
  .mandala-index.mandala-top > * {
    width:100%;

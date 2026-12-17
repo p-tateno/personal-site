@@ -10,7 +10,7 @@ mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
 mandala_7: '[[mTateno/Mandala/コンタクト 2026-12-17]]'
 mandala_7_type: reference
-mandala_summary: 10年後の自分にむけて
+mandala_summary: 20年後の自分へ向けて
 ---
 
 <small>10年後の自分へ :</small>
