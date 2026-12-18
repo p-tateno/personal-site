@@ -203,7 +203,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    .mandala-index.mandala-top > [data-photo]:hover {--mandala-shade:transparent}
  }
  .mandala-index [data-photo] .mandala-summary {color:white}
- .mandala-index a[data-photo]:is(:hover,:focus-visible) {outline:2px solid var(--secondary)}
  .center h1.mandala-article-title {font-family:var(--font-interface,ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, sans-serif) !important;letter-spacing:normal;margin:1.5rem 0 .4rem;line-height:1.35;overflow-wrap:anywhere}
  .mandala-article-title + .content-meta {margin:0 0 1rem}
  .mandala-index > [data-slot]:has(.mandala-summary) {
