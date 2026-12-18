@@ -13,7 +13,10 @@ function backgroundRules(color: string): string {
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
   const ink = (luminance + 0.05) ** 2 >= 0.0525 ? "#000" : "#fff"
   return `body:has(.center > article > .markdown-preview-view > nav.mandala-index[data-mandala-bg="${color}"]) {
-    background-color:${color};
+    --background-primary:${color}; --light:${color};
+    --text-normal:${ink}; --text-muted:${ink}; --text-faint:${ink};
+    --link-color:${ink}; --link-external-color:${ink};
+    background-color:${color}; color:${ink};
     --dark:${ink}; --darkgray:${ink}; --gray:${ink};
     --secondary:${ink}; --tertiary:${ink};
     --highlight:transparent;
@@ -162,6 +165,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           inline: true,
           content: `
  ${[...new Set(backgrounds.values())].map(backgroundRules).join("\n")}
+ html[saved-theme] body[data-slug] #quartz-root.page > #quartz-body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) {
+   background-color:var(--background-primary) !important;
+ }
  body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) :is(article,footer) a:not([data-slot]) {
    text-decoration:underline;text-underline-offset:.15em;
  }
