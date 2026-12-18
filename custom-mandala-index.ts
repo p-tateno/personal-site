@@ -5,8 +5,25 @@ import { parse } from "yaml"
 import { slugifyFilePath } from "@quartz-community/utils"
 import type { FilePath } from "./quartz/util/path"
 const order = [4, 5, 6, 3, 0, 7, 2, 1, 8]
+function backgroundRules(color: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const ink = (luminance + 0.05) ** 2 >= 0.0525 ? "#000" : "#fff"
+  return `body:has(.center > article > .markdown-preview-view > nav.mandala-index[data-mandala-bg="${color}"]) {
+    background-color:${color};
+    --dark:${ink}; --darkgray:${ink}; --gray:${ink};
+    --secondary:${ink}; --tertiary:${ink};
+    --highlight:transparent;
+    --textHighlight:${ink === "#fff" ? "#604900" : "#ffea99"};
+  }`
+}
+
 export const MandalaIndex: QuartzTransformerPlugin = () => {
   const notes = new Map<string, { mandala_title: string; [key: string]: unknown } & { TopDesign?: boolean }>()
+  const backgrounds = new Map<string, string>()
   const filenames = new Map<string, string>()
   const ids = new Map<string, string>()
   for (const f of readdirSync("content", { recursive: true, encoding: "utf8" })) {
@@ -19,6 +36,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
     if (!raw || !/^mandala_title:/m.test(raw[1])) continue
     const meta = parse(raw[1])
     notes.set(slug, meta)
+    const color = meta.mandala_background_color
+    if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) backgrounds.set(slug, color.toLowerCase())
   }
   // Resolve only published references. A unique image also works on direct entry.
   const incoming = new Map<string, Set<string>>()
@@ -142,6 +161,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
         {
           inline: true,
           content: `
+ ${[...new Set(backgrounds.values())].map(backgroundRules).join("\n")}
+ body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) :is(article,footer) a:not([data-slot]) {
+   text-decoration:underline;text-underline-offset:.15em;
+ }
  .center nav.mandala-trail {
    display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem;
    margin:0 0 .65rem;font-size:.8rem;line-height:1.45;color:var(--gray);
@@ -245,7 +268,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index.mandala-top > a:not([data-photo]):is(:hover,:focus-visible) {
    background-color:var(--highlight);
  }
- html:not([saved-theme="dark"]) .center .mandala-index.mandala-top {
+ html:not([saved-theme="dark"]) .center .mandala-index.mandala-top:not([data-mandala-bg]) {
    background-color:#fff;
  }
  html:not([saved-theme="dark"]) .mandala-index.mandala-top > [data-slot]:not([data-photo]) {
@@ -264,6 +287,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index.mandala-top > a[data-slot]:focus-visible {
    outline:2px solid var(--secondary);outline-offset:2px;
  }
+ html[saved-theme="dark"] .mandala-index[data-mandala-bg] > [data-slot]:not([data-photo]) {
+   --dark:#fff;--darkgray:#ddd;--secondary:#c5afff;--highlight:#393939;
+   background-color:#282828;
+ }
+ html[saved-theme="dark"] .mandala-index[data-mandala-bg] > a[data-slot]:not([data-photo]):hover {background-color:#393939}
  .center article:has(.markdown-preview-view > nav.mandala-index:last-child) + hr {visibility:hidden}
  @media(max-width:520px) {
    .mandala-index.mandala-top {padding:5.4%;gap:1.6%}
@@ -379,6 +407,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           properties: {
             className: top ? ["mandala-index", "mandala-top"] : ["mandala-index"],
             "aria-label": "Mandala Index",
+            "data-mandala-bg": backgrounds.get(String(file.data.slug)),
             "data-home-title": notes.get("index")?.mandala_title || "mTateno",
           },
           children,

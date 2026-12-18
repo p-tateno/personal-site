@@ -10,6 +10,7 @@ mandala_0_full: true
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
 mandala_0_image: attachments/mandala-1427821b6c950131a85e6724678dcefda22d25955700e1c4de474b914f715e43.jpg
+mandala_background_color: '#a35143'
 mandala_summary: 20年後の自分へ向けて
 ---
 
