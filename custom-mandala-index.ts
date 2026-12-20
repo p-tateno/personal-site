@@ -271,10 +271,12 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                  })
                  document.body.append(label)
                  const flight = label.animate([
-                   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
-                   {transform:'none',opacity:1,offset:380/720},
-                   {transform:'none',opacity:0}
+                   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',easing:'cubic-bezier(.25,.7,.25,1)'},
+                   {transform:'translate(0,0) scale(1)',offset:440/720},
+                   {transform:'translate(0,0) scale(1)'}
                  ],{duration:720})
+                 label.animate([{opacity:1},{opacity:0}],
+                   {delay:380,duration:340,fill:'both',easing:'ease-in-out'})
                  flight.onfinish = flight.oncancel = () => label.remove()
                  grid.animate([{opacity:0},{opacity:1}],
                    {delay:380,duration:340,fill:'backwards',easing:'ease-in-out'})
@@ -299,6 +301,24 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
              }
            }
          }
+       }
+       // Start decoding the chosen photo before navigation, without blocking the click.
+       if (fade && typeof Image !== 'undefined') {
+         let pending
+         const warm = event => {
+           const token = event.target.closest('a[data-slot]')?.dataset.photoPath
+           if (!token || !/^full:attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(token) ||
+               pending?.token === token || reduce()) return
+           const image = new Image()
+           pending = {token,image}
+           image.decoding = 'async'
+           image.src = '/' + token.slice(5)
+           image.decode?.().catch(() => {
+             if (pending?.image === image) pending = null
+           })
+         }
+         for (const event of ['pointerover','pointerdown','focusin']) grid.addEventListener(event,warm)
+         window.addEventListener('pagehide', () => {pending = null})
        }
        grid.addEventListener('click', event => {
          const a = event.target.closest('a[data-slot]')
@@ -379,11 +399,25 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    :root[data-mosaic-stage="fade"]::view-transition-new(root) {
      animation-duration:380ms;
    }
-   :root[data-mosaic-stage="fade"]::view-transition-old(mandala-window),
+   /* Settle the scale before landing. The last 60ms of travel overlap
+      the photo reveal so the moving tile never stops on a separate frame. */
+   :root[data-mosaic-stage="fade"]::view-transition-group(mandala-window) {
+     animation-duration:440ms;
+   }
+   :root[data-mosaic-stage="fade"]::view-transition-image-pair(mandala-window) {
+     animation:mandala-soft-lift 440ms ease-in-out both;
+   }
+   @keyframes mandala-soft-lift {
+     0%,85%,100% {transform:scale(1)}
+     38% {transform:scale(1.035)}
+   }
+   :root[data-mosaic-stage="fade"]::view-transition-old(mandala-window) {
+     animation:mandala-fade 340ms ease-in-out 380ms reverse both;
+     mix-blend-mode:normal;
+   }
    :root[data-mosaic-stage="fade"]::view-transition-new(mandala-window) {
-     animation-duration:340ms;
-     animation-delay:380ms;
-     animation-timing-function:ease-in-out;
+     animation:none;
+     opacity:0;
    }
    :root[data-mosaic-stage="fade"]::view-transition-group(mandala-dissolve) {
      animation:none;
