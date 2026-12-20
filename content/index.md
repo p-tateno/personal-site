@@ -17,7 +17,6 @@ mandala_2_summary: ''
 mandala_2: '[[mTateno/書く/index]]'
 mandala_2_type: reference
 mandala_summary: 20年後の自分へ向けて
-mandala_background_color: '#d4dee8'
 ---
 
 <small>10年後の自分へ :</small>
