@@ -12,7 +12,7 @@ function backgroundRules(color: string): string {
   })
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
   const ink = (luminance + 0.05) ** 2 >= 0.0525 ? "#000" : "#fff"
-  return `body:has(.center > article > .markdown-preview-view > nav.mandala-index[data-mandala-bg="${color}"]) {
+  return `body:has(.center > article > .markdown-preview-view > .mandala-frame > nav.mandala-index[data-mandala-bg="${color}"]) {
     --background-primary:${color}; --light:${color};
     --text-normal:${ink}; --text-muted:${ink}; --text-faint:${ink};
     --link-color:${ink}; --link-external-color:${ink};
@@ -106,6 +106,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        const cellAt = slot => grid.querySelector('[data-slot="' + slot + '"]')
        const focus = () => grid.dataset.mosaic === 'true' ? grid : cellAt('0')
        let arrival
+       const frame = grid.closest('.mandala-frame') || grid
        const band = grid.closest('.mandala-band')
        if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
        const meta = grid.closest('.center')?.querySelector(':scope > .page-header .content-meta')
@@ -114,7 +115,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          const heading = document.createElement('h1')
          heading.className = 'mandala-article-title'
          heading.textContent = titleCell.firstChild.textContent
-         ;(band || grid).after(heading, meta)
+         ;(band || frame).after(heading, meta)
        }
        const key = 'mandala:next'
        const canonical = href => new URL(href,location.href).pathname.replace(/[/]$/, '') || '/'
@@ -174,7 +175,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            } else if (index >= 0) item.setAttribute('aria-current','page')
            nav.append(item)
          }
-         ;(band || grid).before(nav)
+         ;(band || frame).before(nav)
        }
        const center = titleCell
        const parentStep = trail[trail.length - 2] || home
@@ -249,10 +250,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           inline: true,
           content: `
  ${[...new Set(backgrounds.values())].map(backgroundRules).join("\n")}
- html[saved-theme] body[data-slug] #quartz-root.page > #quartz-body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) {
+ html[saved-theme] body[data-slug] #quartz-root.page > #quartz-body:has(.center > article > .markdown-preview-view > .mandala-frame > nav[data-mandala-bg]) {
    background-color:var(--background-primary) !important;
  }
- body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) :is(article,footer) a:not([data-slot]) {
+ body:has(.center > article > .markdown-preview-view > .mandala-frame > nav[data-mandala-bg]) :is(article,footer) a:not([data-slot]) {
    text-decoration:underline;text-underline-offset:.15em;
  }
  @view-transition {navigation:auto}
@@ -351,6 +352,13 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
  body:has(nav.mandala-index) #site-topbar .site-section,
  .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
+ /* Only the nine cells participate in the shared transition. */
+ .mandala-frame {
+   box-sizing:border-box;
+   width:100%;
+   padding:10.8%;
+   margin:0 auto 1rem;
+ }
  .mandala-index.mandala-top {
    box-sizing:border-box;
    width:100%;
@@ -358,8 +366,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    aspect-ratio:1;
    grid-template-rows:repeat(3,minmax(0,1fr));
    gap:1.82%;
-   padding:10.8%;
-   margin:0 auto 1rem;
+   padding:0;
+   margin:0;
    background:transparent;
  }
  .mandala-index.mandala-top > * {
@@ -374,9 +382,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  }
  .mandala-index.mandala-top > a:not([data-photo]):is(:hover,:focus-visible) {
    background-color:var(--highlight);
- }
- html:not([saved-theme="dark"]) .center .mandala-index.mandala-top:not([data-mandala-bg]) {
-   background-color:#fff;
  }
  html:not([saved-theme="dark"]) .mandala-index.mandala-top > [data-slot]:not([data-photo]) {
    background-color:#f5f5f5;
@@ -399,13 +404,15 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    background-color:#282828;
  }
  html[saved-theme="dark"] .mandala-index[data-mandala-bg] > a[data-slot]:not([data-photo]):hover {background-color:#393939}
- .center article:has(.markdown-preview-view > nav.mandala-index:last-child) + hr {visibility:hidden}
+ .center article:has(.markdown-preview-view > .mandala-frame:last-child) + hr {visibility:hidden}
  @media(max-width:520px) {
-   .mandala-index.mandala-top {padding:5.4%;gap:1.6%}
+   .mandala-frame {padding:5.4%}
+   .mandala-index.mandala-top {gap:1.6%}
    .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
  @media (max-width:520px) and (orientation:portrait) {
-   .mandala-index.mandala-top {padding:0;background:transparent;width:100.5%;margin-inline:-.25%;gap:1.67%}
+   .mandala-frame {padding:0}
+   .mandala-index.mandala-top {width:100.5%;margin-inline:-.25%;gap:1.67%}
    .mandala-index.mandala-top > [data-slot] {
      grid-template-columns:minmax(0,1fr);align-content:center;overflow:hidden;
      padding:4%;line-height:1.25;font-size:clamp(11px,3.8cqw,17px);
@@ -528,10 +535,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           },
           children,
         }
-        tree.children.unshift(top ? grid : {
+        tree.children.unshift({
           type: "element",
           tagName: "div",
-          properties: { className: ["mandala-band"] },
+          properties: { className: [top ? "mandala-frame" : "mandala-band"] },
           children: [grid],
         })
       },
