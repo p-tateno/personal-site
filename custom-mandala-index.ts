@@ -648,6 +648,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    margin:0;
    background:transparent;
  }
+ .mandala-index.mandala-top .mandala-label {line-height:1.25}
  .mandala-index.mandala-top > * {
    width:100%;
    height:100%;
