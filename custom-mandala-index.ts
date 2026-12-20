@@ -89,8 +89,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        // Capture the eight outer tiles separately. The named center is
        // excluded from its parent's snapshot, leaving a hole in the middle.
        const stage = target.dataset.mosaicStage
-       const surround = ['spread','fade','gather'].includes(stage) ? target.parentElement : null
-       if (surround) surround.style.viewTransitionName = 'mandala-surround'
+       // Separate snapshot names keep the circular clip off the fade path.
+       const fading = stage === 'fade' || stage === 'fade-gather'
+       const surround = fading || stage === 'spread' || stage === 'gather' ? target.parentElement : null
+       if (surround) surround.style.viewTransitionName = fading ? 'mandala-dissolve' : 'mandala-surround'
        const root = document.documentElement
        if (phase === 'enter' && stage) root.dataset.mosaicStage = stage
        delete target.dataset.mosaicStage
@@ -117,12 +119,20 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
        const cellAt = slot => grid.querySelector('[data-slot="' + slot + '"]')
        // Compare motion modes in separate tabs without changing the public layout.
-       let effect = 'center'
+       const modes = ['direct','center','fade']
+       const requested = new URL(location.href).searchParams.get('motion')
+       let mode = modes.includes(requested) ? requested : null
        try {
-         const mode = new URL(location.href).searchParams.get('motion')
-         if (['direct','center','fade'].includes(mode)) sessionStorage.setItem('mandala:motion',mode)
-         effect = sessionStorage.getItem('mandala:motion') || 'center'
+         if (mode) sessionStorage.setItem('mandala:motion',mode)
+         else mode = sessionStorage.getItem('mandala:motion')
        } catch {}
+       const effect = modes.includes(mode) ? mode : 'center'
+       function comparisonLink(link) {
+         if (!modes.includes(mode)) return
+         const url = new URL(link.href, location.href)
+         url.searchParams.set('motion',effect)
+         link.href = url.href
+       }
        const staged = effect !== 'direct'
        const fade = effect === 'fade'
        const mosaic = () => grid.dataset.mosaic === 'true'
@@ -190,6 +200,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            item.textContent = index < 0 ? '…' : trail[index].title
            if (link) {
              item.href = trail[index].path
+             comparisonLink(item)
              item.addEventListener('click', event => {
                if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
                  remember(item,trail.slice(0,index),trail[index].photo,trail[index].slot)
@@ -219,6 +230,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          center.href = parentStep.path
          center.title = parentStep.title + 'へ戻る'
          center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
+       }
+       for (const link of grid.children) {
+         if (link === center || link.dataset.mandalaLink) comparisonLink(link)
        }
        // Keep the exact entrance for repeated links to the same destination.
        if (arrival && /^[1-8]$/.test(arrival.slot) && !reduce()) {
@@ -277,7 +291,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            delete source.dataset.mosaicStage
            if (back && staged && mosaic()) {
              motion.gather = true
-             source.dataset.mosaicStage = 'gather'
+             source.dataset.mosaicStage = fade ? 'fade-gather' : 'gather'
            }
          }
          if (back) remember(center,trail.slice(0,-2),parentStep.photo,parentStep.slot,motion)
@@ -326,7 +340,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      animation-delay:340ms;
    }
    ::view-transition-group(mandala-window) {z-index:2}
-   ::view-transition-group(mandala-surround) {z-index:1}
+   ::view-transition-group(mandala-surround), ::view-transition-group(mandala-dissolve) {z-index:1}
    ::view-transition-new(mandala-surround) {
      animation:mandala-spread 340ms 380ms cubic-bezier(.2,.65,.3,1) both;
    }
@@ -345,10 +359,12 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      animation-delay:380ms;
      animation-timing-function:ease-in-out;
    }
-   :root[data-mosaic-stage="fade"]::view-transition-new(mandala-surround) {
+   ::view-transition-new(mandala-dissolve) {
+     clip-path:none;
      animation:mandala-fade 340ms ease-in-out 380ms both;
    }
-   :root[data-mosaic-stage="fade-return"]::view-transition-old(mandala-surround) {
+   ::view-transition-old(mandala-dissolve) {
+     clip-path:none;
      animation:mandala-fade 340ms ease-in-out reverse both;
    }
    :root[data-mosaic-stage="fade-return"]::view-transition-old(root),
