@@ -16,6 +16,10 @@ mandala_2_title: 書く
 mandala_2_summary: ''
 mandala_2: '[[mTateno/書く/index]]'
 mandala_2_type: reference
+mandala_1: '[[mTateno/マンダラ/index]]'
+mandala_1_type: reference
+mandala_1_title: マンダラ
+mandala_1_summary: ''
 mandala_summary: 20年後の自分へ向けて
 ---
 

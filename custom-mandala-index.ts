@@ -279,7 +279,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            }
            const link = index >= 0 && index < trail.length-1
            const item = document.createElement(link ? 'a' : 'span')
-           item.textContent = index < 0 ? '…' : trail[index].title
+           item.textContent = index < 0 ? '…' : trail[index].title.replace(/<br\\s*\\/?>/gi, ' ')
            if (link) {
              item.href = trail[index].path
              comparisonLink(item)
@@ -776,8 +776,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           const cellContent: Element["children"] = label ? [{
             type: "element",
             tagName: "span",
-            properties: { className: ["mandala-label"] },
-            children: [{ type: "text", value: label }],
+            properties: { className: ["mandala-label"], style: "white-space:pre-line" },
+            children: [{ type: "text", value: label.replace(/<br\s*\/?>/gi, "\n") }],
           }] : []
           if (typeof summary === "string" && summary.trim()) {
             cellContent.push({
