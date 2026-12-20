@@ -79,7 +79,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      const safari = /Version[/][0-9.]+.*Safari[/]/.test(ua) &&
        !/(Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android)/.test(ua)
      let simpleMotion = false
-     let departure
+     let arrival
      function capture(event, phase) {
        const vt = event.viewTransition
        if (!vt) return
@@ -99,7 +99,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        // Move only the old snapshot. No shared size interpolation or landing layer.
        if (simple && stage === 'fade') {
          const rect = target.getBoundingClientRect()
-         const {x,y,width} = departure
+         const {x,y,width} = arrival
          root.style.setProperty('--mandala-from', 'translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)')
          root.style.setProperty('--mandala-to', 'translate3d('+(rect.left+(rect.width-width)/2)+'px,'+(rect.top+(rect.height-width)/2)+'px,0)')
          landing = null
@@ -173,7 +173,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        simpleMotion = safari && fade
        const mosaic = () => grid.dataset.mosaic === 'true'
        const focus = () => mosaic() && !staged ? grid : cellAt('0')
-       let arrival
        const frame = grid.closest('.mandala-frame') || grid
        const band = grid.closest('.mandala-band')
        if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
@@ -194,7 +193,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
              new URL(next.from).origin === location.origin &&
              history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
            arrival = next.motion
-           if (simpleMotion) departure = arrival
            history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail,
              mandalaSlot:next.slot}, '')
          }
@@ -289,7 +287,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                const start = simpleMotion ? 'translate3d('+dx+'px,'+dy+'px,0)' :
                  'translate('+dx+'px,'+dy+'px) scale('+scale+')'
                const end = simpleMotion ? 'translate3d(0,0,0)' : 'translate(0,0) scale(1)'
-               const timing = {duration:spread ? 380 : 500,easing:'cubic-bezier(.25,.7,.25,1)'}
                if (spread && fade) {
                  const label = document.createElement('div')
                  label.textContent = target.firstChild.textContent
@@ -304,12 +301,12 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                    {transform:end,offset:440/720},
                    {transform:end}
                  ],{duration:720})
-                 label.animate([{opacity:1},{opacity:0}],
-                   {delay:380,duration:340,fill:'both',easing:'ease-in-out'})
+                 const fadeTiming = {delay:380,duration:340,easing:'ease-in-out'}
+                 label.animate([{opacity:1},{opacity:0}],{...fadeTiming,fill:'both'})
                  flight.onfinish = flight.oncancel = () => label.remove()
-                 grid.animate([{opacity:0},{opacity:1}],
-                   {delay:380,duration:340,fill:'backwards',easing:'ease-in-out'})
+                 grid.animate([{opacity:0},{opacity:1}],{...fadeTiming,fill:'backwards'})
                } else {
+                 const timing = {duration:spread ? 380 : 500,easing:'cubic-bezier(.25,.7,.25,1)'}
                  target.animate([
                    {transform:start,opacity:.35},
                    {transform:end,opacity:1}
@@ -573,11 +570,24 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
  body:has(nav.mandala-index) #site-topbar .site-section,
  .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
+ /* Use the frame's existing inset for the trail. Reserve one row on
+    narrow screens, and let a wrapped trail grow without covering cells. */
+ .center nav.mandala-trail:has(+ .mandala-frame), .mandala-frame {
+   --frame-inset:10.8%;
+   --trail-space:2.41rem; /* .8rem × 1.45 + .6rem link padding + .65rem gap */
+ }
+ .center nav.mandala-trail:has(+ .mandala-frame) {
+   box-sizing:border-box;
+   margin:0;
+   padding:max(0px,calc(var(--frame-inset) - var(--trail-space))) var(--frame-inset) .65rem;
+ }
+ .mandala-trail + .mandala-frame {padding-top:0}
  /* Only the nine cells participate in the shared transition. */
  .mandala-frame {
    box-sizing:border-box;
    width:100%;
-   padding:10.8%;
+   padding:var(--frame-inset);
+   padding-top:max(var(--frame-inset),var(--trail-space));
    margin:0 auto 1rem;
  }
  .mandala-index.mandala-top {
@@ -627,12 +637,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  html[saved-theme="dark"] .mandala-index[data-mandala-bg] > a[data-slot]:not([data-photo]):hover {background-color:#393939}
  .center article:has(.markdown-preview-view > .mandala-frame:last-child) + hr {visibility:hidden}
  @media(max-width:520px) {
-   .mandala-frame {padding:5.4%}
+   .center nav.mandala-trail:has(+ .mandala-frame), .mandala-frame {
+     --frame-inset:5.4%;
+     --trail-space:2.3375rem;
+   }
    .mandala-index.mandala-top {gap:1.6%}
    .mandala-index.mandala-top > * {font-size:clamp(11px,4.4cqw,17px);line-height:1.32}
  }
  @media (max-width:520px) and (orientation:portrait) {
-   .mandala-frame {padding:0}
+   .center nav.mandala-trail:has(+ .mandala-frame), .mandala-frame {--frame-inset:0%}
+   .center nav.mandala-trail:has(+ .mandala-frame) {margin-inline:-.25%}
    .mandala-index.mandala-top {width:100.5%;margin-inline:-.25%;gap:1.67%}
    .mandala-index.mandala-top > [data-slot] {
      grid-template-columns:minmax(0,1fr);align-content:center;overflow:hidden;
