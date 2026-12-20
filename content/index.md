@@ -15,6 +15,8 @@ mandala_3_title: 書く
 mandala_3_summary: ''
 mandala_3: '[[mTateno/書く/index]]'
 mandala_3_type: reference
+mandala_8_image: attachments/mandala-e75d0c4e049aeb223a2dae98e89e9b91775e57553e043aa831ae72c8ce77f6b4.jpg
+mandala_8_full: false
 mandala_summary: 20年後の自分へ向けて
 ---
 
