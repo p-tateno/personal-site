@@ -134,10 +134,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      }
      window.addEventListener('pageswap', event => capture(event,'exit'))
      let revealed = false
+     let pendingSafariMotion
      window.addEventListener('pagereveal', event => {
        revealed = true
        setup(!!event.viewTransition)
        capture(event,'enter')
+       // DOMContentLoaded may have set up the grid before Safari decides
+       // whether it will supply a native transition. Consume the wait once.
+       const pending = pendingSafariMotion
+       pendingSafariMotion = undefined
+       if (pending && !event.viewTransition) pending()
      })
      document.addEventListener('DOMContentLoaded', () => setup(false), {once:true})
      function setup(native) {
@@ -273,8 +279,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            target.dataset.windowMotion = 'enter'
            if (spread) target.dataset.mosaicStage = fade ? 'fade' : 'spread'
            else if (arrival.gather) target.dataset.mosaicStage = fade ? 'fade-return' : 'return'
-           // On older browsers, animate the incoming surface from the saved bounds.
-           if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
+           const animateArrival = () => {
              const rect = target.getBoundingClientRect()
              const {x,y,width} = arrival
              if (rect.width && width > 0 && [x,y,width].every(Number.isFinite)) {
@@ -322,6 +327,12 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                    } else cell.animate([{opacity:0},{opacity:1}],timing)
                  }
                }
+             }
+           }
+           if (!native && target.animate) {
+             if (revealed || !('onpagereveal' in window)) animateArrival()
+             else if (safari) pendingSafariMotion = () => {
+               if (!reduce() && target.dataset.windowMotion === 'enter') animateArrival()
              }
            }
          }
