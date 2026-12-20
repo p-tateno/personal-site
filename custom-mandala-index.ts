@@ -84,12 +84,21 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          vt.skipTransition()
          return
        }
-       target.style.viewTransitionName = 'mandala-window'
-       delete target.dataset.windowMotion
-       // Capture the eight outer tiles separately. The named center is
-       // excluded from its parent's snapshot, leaving a hole in the middle.
        const stage = target.dataset.mosaicStage
-       // Separate snapshot names keep the circular clip off the fade path.
+       // Land the departing tile on a transparent stand-in outside the grid.
+       // All nine real tiles stay in one stationary incoming snapshot.
+       let landing = target
+       if (stage === 'fade') {
+         const rect = target.getBoundingClientRect()
+         landing = document.createElement('div')
+         Object.assign(landing.style, {
+           position:'fixed', pointerEvents:'none', background:'transparent',
+           left:rect.left+'px', top:rect.top+'px', width:rect.width+'px', height:rect.height+'px'
+         })
+         document.body.append(landing)
+       }
+       landing.style.viewTransitionName = 'mandala-window'
+       delete target.dataset.windowMotion
        const fading = stage === 'fade' || stage === 'fade-gather'
        const surround = fading || stage === 'spread' || stage === 'gather' ? target.parentElement : null
        if (surround) surround.style.viewTransitionName = fading ? 'mandala-dissolve' : 'mandala-surround'
@@ -97,7 +106,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        if (phase === 'enter' && stage) root.dataset.mosaicStage = stage
        delete target.dataset.mosaicStage
        const clear = () => {
-         target.style.removeProperty('view-transition-name')
+         landing.style.removeProperty('view-transition-name')
+         if (landing !== target) landing.remove()
          if (surround) surround.style.removeProperty('view-transition-name')
          delete root.dataset.mosaicStage
        }
@@ -126,7 +136,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          if (mode) sessionStorage.setItem('mandala:motion',mode)
          else mode = sessionStorage.getItem('mandala:motion')
        } catch {}
-       const effect = modes.includes(mode) ? mode : 'center'
+       const effect = modes.includes(mode) ? mode : 'fade'
        function comparisonLink(link) {
          if (!modes.includes(mode)) return
          const url = new URL(link.href, location.href)
@@ -251,24 +261,40 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                const dy = y - rect.top - rect.height/2
                const scale = width/rect.width
                const timing = {duration:spread ? 380 : 500,easing:'cubic-bezier(.25,.7,.25,1)'}
-               target.animate([
-                 {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:.35},
-                 {transform:'translate(0,0) scale(1)',opacity:1}
-               ],timing)
-               if (target !== grid) for (const cell of grid.children) {
-                 if (cell === target) continue
-                 if (spread && fade) {
-                   cell.animate([{opacity:0},{opacity:1}],
-                     {delay:380,duration:340,fill:'backwards',easing:'ease-in-out'})
-                 } else if (spread) {
-                   const bounds = cell.getBoundingClientRect()
-                   const cx = rect.left + rect.width/2 - bounds.left
-                   const cy = rect.top + rect.height/2 - bounds.top
-                   const circle = r => 'circle('+r+'px at '+cx+'px '+cy+'px)'
-                   cell.animate([{clipPath:circle(rect.width/2),opacity:0},
-                     {clipPath:circle(grid.clientWidth),opacity:1}],
-                     {delay:380,duration:340,fill:'backwards',easing:'ease-out'})
-                 } else cell.animate([{opacity:0},{opacity:1}],timing)
+               if (spread && fade) {
+                 const label = document.createElement('div')
+                 label.textContent = target.firstChild.textContent
+                 Object.assign(label.style, {
+                   position:'fixed',pointerEvents:'none',display:'grid',placeItems:'center',
+                   left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',
+                   background:'var(--lightgray)',color:'var(--dark)',borderRadius:'5px'
+                 })
+                 document.body.append(label)
+                 const flight = label.animate([
+                   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},
+                   {transform:'none',opacity:1,offset:380/720},
+                   {transform:'none',opacity:0}
+                 ],{duration:720})
+                 flight.onfinish = flight.oncancel = () => label.remove()
+                 grid.animate([{opacity:0},{opacity:1}],
+                   {delay:380,duration:340,fill:'backwards',easing:'ease-in-out'})
+               } else {
+                 target.animate([
+                   {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:.35},
+                   {transform:'translate(0,0) scale(1)',opacity:1}
+                 ],timing)
+                 if (target !== grid) for (const cell of grid.children) {
+                   if (cell === target) continue
+                   if (spread) {
+                     const bounds = cell.getBoundingClientRect()
+                     const cx = rect.left + rect.width/2 - bounds.left
+                     const cy = rect.top + rect.height/2 - bounds.top
+                     const circle = r => 'circle('+r+'px at '+cx+'px '+cy+'px)'
+                     cell.animate([{clipPath:circle(rect.width/2),opacity:0},
+                       {clipPath:circle(grid.clientWidth),opacity:1}],
+                       {delay:380,duration:340,fill:'backwards',easing:'ease-out'})
+                   } else cell.animate([{opacity:0},{opacity:1}],timing)
+                 }
                }
              }
            }
@@ -358,6 +384,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      animation-duration:340ms;
      animation-delay:380ms;
      animation-timing-function:ease-in-out;
+   }
+   :root[data-mosaic-stage="fade"]::view-transition-group(mandala-dissolve) {
+     animation:none;
    }
    ::view-transition-new(mandala-dissolve) {
      clip-path:none;
