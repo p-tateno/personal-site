@@ -6,13 +6,16 @@ last: 2026-11-16
 tags: null
 mandala_title: mTateno
 mandala_role: root
+mandala_0_full: true
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
 mandala_3_title: 書く
 mandala_3_summary: ''
 mandala_3: '[[mTateno/書く/index]]'
 mandala_3_type: reference
+mandala_0_image: attachments/mandala-e75d0c4e049aeb223a2dae98e89e9b91775e57553e043aa831ae72c8ce77f6b4.jpg
 mandala_summary: 20年後の自分へ向けて
+mandala_background_color: '#d4dee8'
 ---
 
 <small>10年後の自分へ :</small>
