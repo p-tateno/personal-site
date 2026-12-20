@@ -14,6 +14,8 @@ mandala_3_title: 書く
 mandala_3_summary: ''
 mandala_3: '[[mTateno/書く/index]]'
 mandala_3_type: reference
+mandala_2: '[[mTateno/Mandala/このサイトについて 2026-12-16]]'
+mandala_2_type: reference
 mandala_summary: 20年後の自分へ向けて
 mandala_background_color: '#d4dee8'
 ---
