@@ -86,7 +86,19 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        }
        target.style.viewTransitionName = 'mandala-window'
        delete target.dataset.windowMotion
-       const clear = () => target.style.removeProperty('view-transition-name')
+       // Capture the eight outer tiles separately. The named center is
+       // excluded from its parent's snapshot, leaving a hole in the middle.
+       const stage = target.dataset.mosaicStage
+       const surround = stage === 'spread' || stage === 'gather' ? target.parentElement : null
+       if (surround) surround.style.viewTransitionName = 'mandala-surround'
+       const root = document.documentElement
+       if (phase === 'enter' && stage) root.dataset.mosaicStage = stage
+       delete target.dataset.mosaicStage
+       const clear = () => {
+         target.style.removeProperty('view-transition-name')
+         if (surround) surround.style.removeProperty('view-transition-name')
+         delete root.dataset.mosaicStage
+       }
        vt.finished.then(clear,clear)
      }
      window.addEventListener('pageswap', event => capture(event,'exit'))
@@ -104,7 +116,15 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        initialized = true
        const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
        const cellAt = slot => grid.querySelector('[data-slot="' + slot + '"]')
-       const focus = () => grid.dataset.mosaic === 'true' ? grid : cellAt('0')
+       // Compare the two modes in separate tabs without changing the public layout.
+       let staged = true
+       try {
+         const mode = new URL(location.href).searchParams.get('motion')
+         if (mode === 'direct' || mode === 'center') sessionStorage.setItem('mandala:motion',mode)
+         staged = sessionStorage.getItem('mandala:motion') !== 'direct'
+       } catch {}
+       const mosaic = () => grid.dataset.mosaic === 'true'
+       const focus = () => mosaic() && !staged ? grid : cellAt('0')
        let arrival
        const frame = grid.closest('.mandala-frame') || grid
        const band = grid.closest('.mandala-band')
@@ -202,7 +222,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        if (arrival && /^[1-8]$/.test(arrival.slot) && !reduce()) {
          const target = arrival.back ? cellAt(arrival.slot) : focus()
          if (target) {
+           const spread = !arrival.back && staged && mosaic()
            target.dataset.windowMotion = 'enter'
+           if (spread) target.dataset.mosaicStage = 'spread'
+           else if (arrival.gather) target.dataset.mosaicStage = 'return'
            // On older browsers, animate the incoming surface from the saved bounds.
            if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
              const rect = target.getBoundingClientRect()
@@ -211,13 +234,22 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                const dx = x - rect.left - rect.width/2
                const dy = y - rect.top - rect.height/2
                const scale = width/rect.width
-               const timing = {duration:500,easing:'cubic-bezier(.25,.7,.25,1)'}
+               const timing = {duration:spread ? 380 : 500,easing:'cubic-bezier(.25,.7,.25,1)'}
                target.animate([
                  {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:.35},
                  {transform:'translate(0,0) scale(1)',opacity:1}
                ],timing)
                if (target !== grid) for (const cell of grid.children) {
-                 if (cell !== target) cell.animate([{opacity:0},{opacity:1}],timing)
+                 if (cell === target) continue
+                 if (spread) {
+                   const bounds = cell.getBoundingClientRect()
+                   const cx = rect.left + rect.width/2 - bounds.left
+                   const cy = rect.top + rect.height/2 - bounds.top
+                   const circle = r => 'circle('+r+'px at '+cx+'px '+cy+'px)'
+                   cell.animate([{clipPath:circle(rect.width/2),opacity:0},
+                     {clipPath:circle(grid.clientWidth),opacity:1}],
+                     {delay:380,duration:340,fill:'backwards',easing:'ease-out'})
+                 } else cell.animate([{opacity:0},{opacity:1}],timing)
                }
              }
            }
@@ -237,6 +269,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            grid.querySelector('[data-window-motion]')?.removeAttribute('data-window-motion')
            grid.removeAttribute('data-window-motion')
            source.dataset.windowMotion = 'exit'
+           delete source.dataset.mosaicStage
+           if (back && staged && mosaic()) {
+             motion.gather = true
+             source.dataset.mosaicStage = 'gather'
+           }
          }
          if (back) remember(center,trail.slice(0,-2),parentStep.photo,parentStep.slot,motion)
          else remember(a,trail,a.dataset.photoPath,slot,motion)
@@ -268,6 +305,33 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    }
    ::view-transition-image-pair(mandala-window) {
      animation:mandala-lift 500ms ease-in-out;
+   }
+   /* Let the center land first. Reverse the sequence on the way back. */
+   :root[data-mosaic-stage]::view-transition-group(mandala-window),
+   :root[data-mosaic-stage]::view-transition-image-pair(mandala-window),
+   :root[data-mosaic-stage]::view-transition-old(mandala-window),
+   :root[data-mosaic-stage]::view-transition-new(mandala-window) {
+     animation-duration:380ms;
+     animation-fill-mode:both;
+   }
+   :root[data-mosaic-stage="return"]::view-transition-group(mandala-window),
+   :root[data-mosaic-stage="return"]::view-transition-image-pair(mandala-window),
+   :root[data-mosaic-stage="return"]::view-transition-old(mandala-window),
+   :root[data-mosaic-stage="return"]::view-transition-new(mandala-window) {
+     animation-delay:340ms;
+   }
+   ::view-transition-group(mandala-window) {z-index:2}
+   ::view-transition-group(mandala-surround) {z-index:1}
+   ::view-transition-new(mandala-surround) {
+     animation:mandala-spread 340ms 380ms cubic-bezier(.2,.65,.3,1) both;
+   }
+   ::view-transition-old(mandala-surround) {
+     animation:mandala-spread 340ms cubic-bezier(.2,.65,.3,1) reverse both;
+   }
+   @keyframes mandala-spread {
+     from {clip-path:circle(16% at center);opacity:0}
+     40% {opacity:1}
+     to {clip-path:circle(72% at center);opacity:1}
    }
    @keyframes mandala-lift {
      0%,100% {transform:scale(1)}
