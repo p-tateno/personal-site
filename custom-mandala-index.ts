@@ -42,6 +42,14 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
     const color = meta.mandala_background_color
     if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) backgrounds.set(slug, color.toLowerCase())
   }
+  // A placement can override the destination's own center photo.
+  // Legacy placements keep the previous center-first precedence.
+  function placement(source: Record<string, unknown>, key: string, target: string) {
+    const path = source[key + "_image"]
+    if (typeof path !== "string" || !/^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(path)) return ""
+    if (notes.get(target)?.mandala_0_image && typeof source[key + "_full"] !== "boolean" && !source[key + "_hidden"]) return ""
+    return (source[key + "_full"] === true ? "full:" : "center:") + path
+  }
   // Resolve only published references. A unique image also works on direct entry.
   const incoming = new Map<string, Set<string>>()
   for (const source of notes.values()) {
@@ -51,7 +59,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
       const target = ids.get(String(source[key]).normalize("NFC"))
       if (!target || target === "index") continue
       const images = incoming.get(target) ?? new Set<string>()
-      images.add(String(source[key + "_image"] || ""))
+      images.add(placement(source, key, target))
       incoming.set(target, images)
     }
   }
@@ -61,102 +69,178 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
       js: [
         {
           contentType: "inline",
-          loadTime: "afterDOMReady",
+          loadTime: "beforeDOMReady",
           spaPreserve: true,
+          // Start before first paint on cross-document navigations. The
+          // DOMContentLoaded path also covers browsers without pagereveal.
           script: `(() => {
-     const grid = document.querySelector('nav.mandala-index')
-     if (!grid) return
-     const band = grid.closest('.mandala-band')
-     if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
-     const meta = grid.closest('.center')?.querySelector(':scope > .page-header .content-meta')
-     const titleCell = grid.querySelector('a[data-slot="0"]')
-     if (meta && titleCell) {
-       const heading = document.createElement('h1')
-       heading.className = 'mandala-article-title'
-       heading.textContent = titleCell.firstChild.textContent
-       ;(band || grid).after(heading, meta)
-     }
-     const key = 'mandala:next'
-     const canonical = href => new URL(href,location.href).pathname.replace(/[/]$/, '') || '/'
-     try {
-       const next = JSON.parse(sessionStorage.getItem(key) || 'null')
-       sessionStorage.removeItem(key)
-       if (next && canonical(next.to) === canonical(location.href) && next.from === document.referrer &&
-           new URL(next.from).origin === location.origin &&
-           history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
-         history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail}, '')
-       }
-     } catch {}
-     const home = {path:'/', title:grid.dataset.homeTitle || 'mTateno'}
-     const local = path => typeof path === 'string' && path.startsWith('/') &&
-       !path.startsWith('//') && new URL(path,location.href).origin === location.origin
-     let trail = [home]
-     try {
-       const saved = history.state?.mandalaTrail
-       if (Array.isArray(saved) && saved.every(step => local(step.path) && typeof step.title === 'string'))
-         trail = saved.slice()
-     } catch {}
-     const current = {path:location.pathname, title:grid.querySelector('[data-slot="0"] .mandala-label').textContent,
-                      photo:history.state?.mandalaPhoto}
-     const seen = trail.findIndex(step => canonical(step.path) === canonical(current.path))
-     if (seen >= 0) trail.length = seen
-     trail.push(current)
-     if (!titleCell) trail = [home]
-     try { history.replaceState({...history.state, mandalaTrail:trail}, '') } catch {}
-     function remember(a, steps, photo) {
-       try {
-         sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo,trail:steps}))
-       } catch {}
-     }
-     if (titleCell) {
-       const nav = document.createElement('nav')
-       nav.className = 'mandala-trail'
-       nav.setAttribute('aria-label','マンダラのパンくず')
-       const visible = trail.length > 4 ? [0,-1,trail.length-2,trail.length-1] : trail.map((_,i)=>i)
-       for (const index of visible) {
-         if (nav.childElementCount) {
-           const divider = document.createElement('span')
-           divider.textContent = '›'
-           divider.setAttribute('aria-hidden','true')
-           nav.append(divider)
-         }
-         const link = index >= 0 && index < trail.length-1
-         const item = document.createElement(link ? 'a' : 'span')
-         item.textContent = index < 0 ? '…' : trail[index].title
-         if (link) {
-           item.href = trail[index].path
-           item.addEventListener('click', event => {
-             if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
-               remember(item,trail.slice(0,index),trail[index].photo)
-           })
-         } else if (index >= 0) item.setAttribute('aria-current','page')
-         nav.append(item)
-       }
-       ;(band || grid).before(nav)
-     }
-     const center = titleCell
-     const parentStep = trail[trail.length - 2] || home
-     if (center) {
-       const path = current.photo
-       if (path && center.dataset.incoming?.split(' ').includes(path) &&
-           /^attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(path)) {
-         center.dataset.photo = 'true'
-         center.style.setProperty('--cell-photo', 'url(/' + path + ')')
-       }
-       center.href = parentStep.path
-       center.title = parentStep.title + 'へ戻る'
-       center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
-     }
-     grid.addEventListener('click', event => {
-       const a = event.target.closest('a[data-slot]')
-       if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey ||
-           event.ctrlKey || event.shiftKey || event.altKey) return
-       if (a === center) {
-         remember(center,trail.slice(0,-2),parentStep.photo)
+     let initialized = false
+     function capture(event, phase) {
+       const vt = event.viewTransition
+       if (!vt) return
+       const target = document.querySelector('nav.mandala-index[data-window-motion], nav.mandala-index > [data-window-motion]')
+       if (!target || target.dataset.windowMotion !== phase ||
+           matchMedia('(prefers-reduced-motion: reduce)').matches) {
+         vt.skipTransition()
          return
        }
-       remember(a,trail,a.dataset.photoPath)
+       target.style.viewTransitionName = 'mandala-window'
+       delete target.dataset.windowMotion
+       const clear = () => target.style.removeProperty('view-transition-name')
+       vt.finished.then(clear,clear)
+     }
+     window.addEventListener('pageswap', event => capture(event,'exit'))
+     let revealed = false
+     window.addEventListener('pagereveal', event => {
+       revealed = true
+       setup(!!event.viewTransition)
+       capture(event,'enter')
      })
+     document.addEventListener('DOMContentLoaded', () => setup(false), {once:true})
+     function setup(native) {
+       if (initialized) return
+       const grid = document.querySelector('nav.mandala-index')
+       if (!grid || grid.children.length !== 9) return
+       initialized = true
+       const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+       const cellAt = slot => grid.querySelector('[data-slot="' + slot + '"]')
+       const focus = () => grid.dataset.mosaic === 'true' ? grid : cellAt('0')
+       let arrival
+       const band = grid.closest('.mandala-band')
+       if (band) grid.closest('.center')?.querySelector(':scope > .page-header')?.prepend(band)
+       const meta = grid.closest('.center')?.querySelector(':scope > .page-header .content-meta')
+       const titleCell = grid.querySelector('a[data-slot="0"]')
+       if (meta && titleCell) {
+         const heading = document.createElement('h1')
+         heading.className = 'mandala-article-title'
+         heading.textContent = titleCell.firstChild.textContent
+         ;(band || grid).after(heading, meta)
+       }
+       const key = 'mandala:next'
+       const canonical = href => new URL(href,location.href).pathname.replace(/[/]$/, '') || '/'
+       try {
+         const next = JSON.parse(sessionStorage.getItem(key) || 'null')
+         sessionStorage.removeItem(key)
+         if (next && canonical(next.to) === canonical(location.href) && next.from === document.referrer &&
+             new URL(next.from).origin === location.origin &&
+             history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+           arrival = next.motion
+           history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail,
+             mandalaSlot:next.slot}, '')
+         }
+       } catch {}
+       const home = {path:'/', title:grid.dataset.homeTitle || 'mTateno'}
+       const local = path => typeof path === 'string' && path.startsWith('/') &&
+         !path.startsWith('//') && new URL(path,location.href).origin === location.origin
+       let trail = [home]
+       try {
+         const saved = history.state?.mandalaTrail
+         if (Array.isArray(saved) && saved.every(step => local(step.path) && typeof step.title === 'string'))
+           trail = saved.slice()
+       } catch {}
+       const current = {path:location.pathname, title:grid.querySelector('[data-slot="0"] .mandala-label').textContent,
+                        photo:history.state?.mandalaPhoto, slot:history.state?.mandalaSlot}
+       const seen = trail.findIndex(step => canonical(step.path) === canonical(current.path))
+       if (seen >= 0) trail.length = seen
+       trail.push(current)
+       if (!titleCell) trail = [home]
+       try { history.replaceState({...history.state, mandalaTrail:trail}, '') } catch {}
+       function remember(a, steps, photo, slot, motion) {
+         try {
+           sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo,trail:steps,slot,motion}))
+         } catch {}
+       }
+       if (titleCell) {
+         const nav = document.createElement('nav')
+         nav.className = 'mandala-trail'
+         nav.setAttribute('aria-label','マンダラのパンくず')
+         const visible = trail.length > 4 ? [0,-1,trail.length-2,trail.length-1] : trail.map((_,i)=>i)
+         for (const index of visible) {
+           if (nav.childElementCount) {
+             const divider = document.createElement('span')
+             divider.textContent = '›'
+             divider.setAttribute('aria-hidden','true')
+             nav.append(divider)
+           }
+           const link = index >= 0 && index < trail.length-1
+           const item = document.createElement(link ? 'a' : 'span')
+           item.textContent = index < 0 ? '…' : trail[index].title
+           if (link) {
+             item.href = trail[index].path
+             item.addEventListener('click', event => {
+               if (!event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                 remember(item,trail.slice(0,index),trail[index].photo,trail[index].slot)
+             })
+           } else if (index >= 0) item.setAttribute('aria-current','page')
+           nav.append(item)
+         }
+         ;(band || grid).before(nav)
+       }
+       const center = titleCell
+       const parentStep = trail[trail.length - 2] || home
+       if (center) {
+         const token = current.photo && center.dataset.incoming?.split(' ').includes(current.photo)
+           ? current.photo : center.dataset.defaultFull ? 'full:' + center.dataset.defaultFull : ''
+         if (token &&
+             /^(full|center):attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(token)) {
+           const [mode, path] = token.split(':')
+           grid.dataset.mosaic = String(mode === 'full')
+           Array.from(grid.children).forEach((cell, tile) => {
+             if (mode === 'center' && cell !== center) return
+             cell.dataset.photo = 'true'
+             cell.style.setProperty('--cell-photo', 'url(/' + path + ')')
+             cell.style.backgroundSize = mode === 'full' ? '300% 300%' : 'cover'
+             cell.style.backgroundPosition = mode === 'full' ? (tile % 3 * 50) + '% ' + (Math.floor(tile / 3) * 50) + '%' : 'center'
+           })
+         }
+         center.href = parentStep.path
+         center.title = parentStep.title + 'へ戻る'
+         center.setAttribute('aria-label', center.firstChild.textContent + '、' + center.title)
+       }
+       // Keep the exact entrance for repeated links to the same destination.
+       if (arrival && /^[1-8]$/.test(arrival.slot) && !reduce()) {
+         const target = arrival.back ? cellAt(arrival.slot) : focus()
+         if (target) {
+           target.dataset.windowMotion = 'enter'
+           // On older browsers, animate the incoming surface from the saved bounds.
+           if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
+             const rect = target.getBoundingClientRect()
+             const {x,y,width} = arrival
+             if (rect.width && width > 0 && [x,y,width].every(Number.isFinite)) {
+               const dx = x - rect.left - rect.width/2
+               const dy = y - rect.top - rect.height/2
+               const scale = width/rect.width
+               const timing = {duration:500,easing:'cubic-bezier(.25,.7,.25,1)'}
+               target.animate([
+                 {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:.35},
+                 {transform:'translate(0,0) scale(1)',opacity:1}
+               ],timing)
+               if (target !== grid) for (const cell of grid.children) {
+                 if (cell !== target) cell.animate([{opacity:0},{opacity:1}],timing)
+               }
+             }
+           }
+         }
+       }
+       grid.addEventListener('click', event => {
+         const a = event.target.closest('a[data-slot]')
+         if (!a || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+             event.ctrlKey || event.shiftKey || event.altKey) return
+         const back = a === center
+         const slot = back ? current.slot : a.dataset.slot
+         let motion
+         if ((back || a.dataset.mandalaLink) && /^[1-8]$/.test(slot) && !reduce()) {
+           const source = back ? focus() : a
+           const rect = source.getBoundingClientRect()
+           motion = {slot,back,x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width}
+           grid.querySelector('[data-window-motion]')?.removeAttribute('data-window-motion')
+           grid.removeAttribute('data-window-motion')
+           source.dataset.windowMotion = 'exit'
+         }
+         if (back) remember(center,trail.slice(0,-2),parentStep.photo,parentStep.slot,motion)
+         else remember(a,trail,a.dataset.photoPath,slot,motion)
+       })
+     }
    })()`,
         },
       ],
@@ -170,6 +254,24 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
  }
  body:has(.center > article > .markdown-preview-view > nav[data-mandala-bg]) :is(article,footer) a:not([data-slot]) {
    text-decoration:underline;text-underline-offset:.15em;
+ }
+ @view-transition {navigation:auto}
+ @media (prefers-reduced-motion:no-preference) {
+   ::view-transition-group(root), ::view-transition-group(mandala-window) {
+     animation-duration:500ms;
+     animation-timing-function:cubic-bezier(.25,.7,.25,1);
+   }
+   ::view-transition-old(root), ::view-transition-new(root),
+   ::view-transition-old(mandala-window), ::view-transition-new(mandala-window) {
+     animation-duration:500ms;
+   }
+   ::view-transition-image-pair(mandala-window) {
+     animation:mandala-lift 500ms ease-in-out;
+   }
+   @keyframes mandala-lift {
+     0%,100% {transform:scale(1)}
+     45% {transform:scale(1.09)}
+   }
  }
  .center nav.mandala-trail {
    display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem;
@@ -331,7 +433,13 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
       () => (tree, file) => {
         const note = notes.get(String(file.data.slug))
         if (!note) return
-        const mosaic = note.mandala_role === "root" && note.mandala_0_full === true
+        const options = incoming.get(String(file.data.slug))
+        const entry = options?.size === 1 ? [...options][0] : ""
+        const centerImage = entry ? entry.split(":")[1] : note.mandala_0_image
+        const mosaic = typeof centerImage === "string" && (entry ? entry.startsWith("full:") : note.mandala_0_full === true)
+        // With multiple entrances defer the destination's own mosaic until
+        // the incoming placement is known, so center-only entries keep their outer photos.
+        const deferred = options && options.size > 1 && mosaic
         const children = order.map((p, tile): Element => {
           const key = "mandala_" + p
           const id =
@@ -344,14 +452,13 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           const label = p === 0 ? note.mandala_title : !id ? "" :
             typeof localTitle === "string" && localTitle.trim() ? localTitle.trim() :
             dest?.mandala_title ?? filenames.get(id) ?? ""
-          const options = p === 0 && !note.mandala_0_image ? incoming.get(String(file.data.slug)) : undefined
-          const individual = note[key + "_image"] || (options?.size === 1 ? [...options][0] : undefined)
-          const image = mosaic ? note.mandala_0_image : individual
-          const crop = mosaic
+          const individual = p === 0 ? centerImage : note[key + "_hidden"] ? undefined : note[key + "_image"]
+          const image = mosaic && !deferred ? centerImage : individual
+          const crop = mosaic && !deferred
             ? ";background-size:300% 300%;background-position:" + (tile % 3 * 50) + "% " + (Math.floor(tile / 3) * 50) + "%"
             : ""
           const photo = typeof image === "string" && /^attachments\/mandala-[0-9a-f]{64}\.jpg$/.test(image)
-            ? { "data-photo": "true", "data-photo-path": individual, style: "--cell-photo:url(/" + image + ")" + crop } : {}
+            ? { "data-photo": "true", style: "--cell-photo:url(/" + image + ")" + crop } : {}
           const summary = p === 0 ? note.mandala_summary :
             id && typeof localSummary === "string" ? localSummary : dest?.mandala_summary
           const cellContent: Element["children"] = label ? [{
@@ -374,6 +481,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               tagName: "a",
               properties: {
                 "data-slot": "0",
+                ...(deferred ? { "data-default-full": String(centerImage) } : {}),
                 ...(options && options.size > 1 ? { "data-incoming": [...options].join(" ") } : {}),
                 ...photo,
                 href: "/",
@@ -387,6 +495,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             tagName: p === 0 ? "strong" : id ? "a" : "span",
             properties: {
               "data-slot": String(p),
+              "data-mandala-link": dest ? "true" : undefined,
+              "data-photo-path": id ? placement(note, key, id) : undefined,
               ...photo,
               ...(id
                 ? {
@@ -412,6 +522,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           properties: {
             className: top ? ["mandala-index", "mandala-top"] : ["mandala-index"],
             "aria-label": "Mandala Index",
+            "data-mosaic": mosaic && !deferred ? "true" : undefined,
             "data-mandala-bg": backgrounds.get(String(file.data.slug)),
             "data-home-title": notes.get("index")?.mandala_title || "mTateno",
           },
