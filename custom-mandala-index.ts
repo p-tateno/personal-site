@@ -51,18 +51,64 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
     return (source[key + "_full"] === true ? "full:" : "center:") + path
   }
   // Resolve only published references. A unique image also works on direct entry.
+  type Step = { path: string; title: string; slot?: string }
+  const pagePath = (slug: string) => "/" + slug.replace(/(^|[/])index$/, "$1")
+  const edges = new Map<string, { target: string; slot?: string }[]>()
   const incoming = new Map<string, Set<string>>()
-  for (const source of notes.values()) {
+  for (const [slug, source] of notes) {
+    edges.set(slug, [])
     for (let slot = 1; slot <= 8; slot++) {
       const key = "mandala_" + slot
       if (source[key + "_type"] !== "reference") continue
       const target = ids.get(String(source[key]).normalize("NFC"))
       if (!target || target === "index") continue
+      if (notes.has(target)) edges.get(slug)!.push({ target, slot: String(slot) })
       const images = incoming.get(target) ?? new Set<string>()
       images.add(placement(source, key, target))
       incoming.set(target, images)
     }
   }
+  // Breadth first: prefer actual cell paths, then attach unplaced articles
+  // to their published folder indexes. Never revisit a page through a cycle.
+  const routes = new Map<string, Step[]>([["index", []]])
+  const queue = ["index"]
+  let cursor = 0
+  function walk() {
+    while (cursor < queue.length) {
+      const slug = queue[cursor++]
+      for (const { target, slot } of edges.get(slug) ?? []) {
+        if (routes.has(target)) continue
+        const step = { path: pagePath(target), title: notes.get(target)!.mandala_title, slot }
+        routes.set(target, [...routes.get(slug)!, step])
+        queue.push(target)
+      }
+    }
+  }
+  walk()
+  const filed = new Set<string>()
+  for (const slug of notes.keys()) {
+    if (routes.has(slug)) continue
+    const parts = slug.split("/")
+    if (parts.pop() === "index") parts.pop()
+    while (parts.length) {
+      const folder = parts.join("/") + "/index"
+      if (edges.has(folder)) {
+        edges.get(folder)!.push({ target: slug })
+        filed.add(slug)
+        break
+      }
+      parts.pop()
+    }
+  }
+  // Include standalone folder indexes even when no cell links to them.
+  for (const slug of notes.keys()) {
+    if (!routes.has(slug) && slug.endsWith("/index") && !filed.has(slug)) {
+      routes.set(slug, [{ path: pagePath(slug), title: notes.get(slug)!.mandala_title }])
+      queue.push(slug)
+    }
+  }
+  cursor = 0
+  walk()
   return {
     name: "MandalaIndex",
     externalResources: () => ({
@@ -185,6 +231,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          ;(band || frame).after(heading, meta)
        }
        const key = 'mandala:next'
+       const routeKey = grid.dataset.mandalaRoute || '[]'
        const canonical = href => new URL(href,location.href).pathname.replace(/[/]$/, '') || '/'
        try {
          const next = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -194,25 +241,25 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
              history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
            arrival = next.motion
            history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail,
-             mandalaSlot:next.slot}, '')
+             mandalaRoute:routeKey, mandalaSlot:next.slot}, '')
          }
        } catch {}
        const home = {path:'/', title:grid.dataset.homeTitle || 'mTateno'}
        const local = path => typeof path === 'string' && path.startsWith('/') &&
          !path.startsWith('//') && new URL(path,location.href).origin === location.origin
-       let trail = [home]
-       try {
-         const saved = history.state?.mandalaTrail
-         if (Array.isArray(saved) && saved.every(step => local(step.path) && typeof step.title === 'string'))
-           trail = saved.slice()
-       } catch {}
+       const route = JSON.parse(routeKey)
+       const state = history.state?.mandalaRoute === routeKey ? history.state : null
+       const saved = state?.mandalaTrail
+       const followed = Array.isArray(saved) && saved.every(step => local(step.path) && typeof step.title === 'string')
+       let trail = followed ? saved.slice() : [home,...route.slice(0,-1)]
        const current = {path:location.pathname, title:grid.querySelector('[data-slot="0"] .mandala-label').textContent,
-                        photo:history.state?.mandalaPhoto, slot:history.state?.mandalaSlot}
+                        photo:state?.mandalaPhoto, slot:followed ? state.mandalaSlot : route[route.length-1]?.slot}
        const seen = trail.findIndex(step => canonical(step.path) === canonical(current.path))
        if (seen >= 0) trail.length = seen
        trail.push(current)
        if (!titleCell) trail = [home]
-       try { history.replaceState({...history.state, mandalaTrail:trail}, '') } catch {}
+       try { history.replaceState({...history.state, mandalaRoute:routeKey, mandalaTrail:trail,
+         mandalaPhoto:current.photo, mandalaSlot:current.slot}, '') } catch {}
        function remember(a, steps, photo, slot, motion) {
          try {
            sessionStorage.setItem(key, JSON.stringify({from:location.href,to:a.href,photo,trail:steps,slot,motion}))
@@ -222,7 +269,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          const nav = document.createElement('nav')
          nav.className = 'mandala-trail'
          nav.setAttribute('aria-label','マンダラのパンくず')
-         const visible = trail.length > 4 ? [0,-1,trail.length-2,trail.length-1] : trail.map((_,i)=>i)
+         const visible = trail.length > 5 ? [0,-1,trail.length-2,trail.length-1] : trail.map((_,i)=>i)
          for (const index of visible) {
            if (nav.childElementCount) {
              const divider = document.createElement('span')
@@ -675,7 +722,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
       () => (tree, file) => {
         const note = notes.get(String(file.data.slug))
         if (!note) return
-        const options = incoming.get(String(file.data.slug))
+        const slug = String(file.data.slug)
+        const route = routes.get(slug) ?? []
+        const parent = route[route.length - 2]
+        const backLabel = parent ? parent.title + "へ戻る" : "トップページへ戻る"
+        const options = incoming.get(slug)
         const entry = options?.size === 1 ? [...options][0] : ""
         const centerImage = entry ? entry.split(":")[1] : note.mandala_0_image
         const mosaic = typeof centerImage === "string" && (entry ? entry.startsWith("full:") : note.mandala_0_full === true)
@@ -726,9 +777,9 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                 ...(deferred ? { "data-default-full": String(centerImage) } : {}),
                 ...(options && options.size > 1 ? { "data-incoming": [...options].join(" ") } : {}),
                 ...photo,
-                href: "/",
-                title: "トップページへ戻る",
-                "aria-label": label + "、トップページへ戻る",
+                href: parent?.path ?? "/",
+                title: backLabel,
+                "aria-label": label + "、" + backLabel,
               },
               children: cellContent,
             }
@@ -742,11 +793,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
               ...photo,
               ...(id
                 ? {
-                    href:
-                      "/" +
-                      String(id).replace(/index$/, (m) =>
-                        id === "index" || id?.endsWith("/index") ? "" : m,
-                      ),
+                    href: pagePath(String(id)),
                     className: ["internal"],
                   }
                 : p
@@ -764,6 +811,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
           properties: {
             className: top ? ["mandala-index", "mandala-top"] : ["mandala-index"],
             "aria-label": "Mandala Index",
+            "data-mandala-route": route.length ? JSON.stringify(route) : undefined,
             "data-mosaic": mosaic && !deferred ? "true" : undefined,
             "data-mandala-bg": backgrounds.get(String(file.data.slug)),
             "data-home-title": notes.get("index")?.mandala_title || "mTateno",
