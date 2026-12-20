@@ -79,10 +79,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      const safari = /Version[/][0-9.]+.*Safari[/]/.test(ua) &&
        !/(Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android)/.test(ua)
      let simpleMotion = false
+     let departure
      function capture(event, phase) {
        const vt = event.viewTransition
        if (!vt) return
-       if (simpleMotion) { vt.skipTransition(); return }
        const target = document.querySelector('nav.mandala-index[data-window-motion], nav.mandala-index > [data-window-motion]')
        if (!target || target.dataset.windowMotion !== phase ||
            matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -94,7 +94,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        // All nine real tiles stay in one stationary incoming snapshot.
        let landing = target
        const root = document.documentElement
-       if (stage === 'fade') {
+       const simple = simpleMotion && phase === 'enter'
+       if (simple) root.dataset.mandalaSafari = 'true'
+       // Move only the old snapshot. No shared size interpolation or landing layer.
+       if (simple && stage === 'fade') {
+         const rect = target.getBoundingClientRect()
+         const {x,y,width} = departure
+         root.style.setProperty('--mandala-from', 'translate3d('+(x-width/2)+'px,'+(y-width/2)+'px,0)')
+         root.style.setProperty('--mandala-to', 'translate3d('+(rect.left+(rect.width-width)/2)+'px,'+(rect.top+(rect.height-width)/2)+'px,0)')
+         landing = null
+       } else if (stage === 'fade') {
          const rect = target.getBoundingClientRect()
          landing = document.createElement('div')
          Object.assign(landing.style, {
@@ -113,6 +122,11 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        const clear = () => {
          landing?.style.removeProperty('view-transition-name')
          if (landing && landing !== target) landing.remove()
+         if (simple) {
+           delete root.dataset.mandalaSafari
+           root.style.removeProperty('--mandala-from')
+           root.style.removeProperty('--mandala-to')
+         }
          if (surround) surround.style.removeProperty('view-transition-name')
          delete root.dataset.mosaicStage
        }
@@ -174,6 +188,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
              new URL(next.from).origin === location.origin &&
              history.length > 1 && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
            arrival = next.motion
+           if (simpleMotion) departure = arrival
            history.replaceState({...history.state, mandalaPhoto:next.photo, mandalaTrail:next.trail,
              mandalaSlot:next.slot}, '')
          }
@@ -250,78 +265,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        for (const link of grid.children) {
          if (link === center || link.dataset.mandalaLink) comparisonLink(link)
        }
-       // Safari: recreate only the outgoing tiles, never the page or its HTML.
-       function saveTiles(source) {
-         return Array.from(grid.children, cell => {
-           const {left,top,width,height} = cell.getBoundingClientRect()
-           const photo = cell.style.getPropertyValue('--cell-photo')
-           const summary = cell.querySelector('.mandala-summary')
-           const style = getComputedStyle(cell)
-           return {left,top,width,height,fontSize:style.fontSize,padding:style.padding,
-             clearShade:style.getPropertyValue('--mandala-shade').trim() === 'transparent',
-             summarySize:summary && getComputedStyle(summary).fontSize, moving:cell === source, slot:cell.dataset.slot,
-             link:cell.tagName === 'A', label:cell.querySelector('.mandala-label')?.textContent,
-             summary:cell.querySelector('.mandala-summary')?.textContent,
-             image:photo.match(/attachments[/]mandala-[a-f0-9]{64}[.]jpg/)?.[0],
-             size:cell.style.backgroundSize, position:cell.style.backgroundPosition}
-         })
-       }
-       function playTiles(target, spread) {
-         const tiles = arrival.tiles
-         if (!Array.isArray(tiles) || tiles.length !== 9 || !tiles.some(t => t.moving)) return
-         const dest = target.getBoundingClientRect()
-         if (!dest.width) return
-         const overlay = document.createElement('nav')
-         overlay.className = 'mandala-index mandala-top'
-         overlay.setAttribute('aria-hidden','true')
-         overlay.inert = true
-         Object.assign(overlay.style,{position:'fixed',inset:'0',height:'100%',width:'100%',
-           display:'block',aspectRatio:'auto',pointerEvents:'none',zIndex:'1000',containerType:'normal'})
-         const ease = 'cubic-bezier(.25,.7,.25,1)'
-         const fadeIn = {delay:spread ? 380 : 0,duration:spread ? 340 : 500,
-           easing:'ease-in-out',fill:'backwards'}
-         let moving
-         for (const tile of tiles) {
-           const el = document.createElement(tile.link ? 'a' : 'span')
-           el.dataset.slot = tile.slot
-           if (tile.link && tile.slot !== '0') el.className = 'internal'
-           Object.assign(el.style,{position:'absolute',left:tile.left+'px',top:tile.top+'px',
-             width:tile.width+'px',height:tile.height+'px',padding:tile.padding,
-             fontSize:tile.fontSize,backgroundSize:tile.size,backgroundPosition:tile.position})
-           if (/^attachments[/]mandala-[a-f0-9]{64}[.]jpg$/.test(tile.image)) {
-             el.dataset.photo = 'true'
-             if (tile.clearShade) el.style.setProperty('--mandala-shade','transparent')
-             el.style.setProperty('--cell-photo','url(/'+tile.image+')')
-           }
-           for (const key of ['label','summary']) if (tile[key]) {
-             const text = document.createElement(key === 'label' ? 'span' : 'small')
-             text.className = 'mandala-'+key
-             text.textContent = tile[key]
-             if (key === 'summary') text.style.fontSize = tile.summarySize
-             el.append(text)
-           }
-           overlay.append(el)
-           if (tile.moving) moving = el
-         }
-         document.body.append(overlay)
-         const old = tiles.find(t => t.moving)
-         const dx = dest.left + dest.width/2 - old.left - old.width/2
-         const dy = dest.top + dest.height/2 - old.top - old.height/2
-         moving.style.zIndex = '1'
-         moving.animate([{transform:'translate3d(0,0,0)'},{transform:'translate3d('+dx+'px,'+dy+'px,0)'}],
-           {duration:spread ? 440 : 500,easing:ease,fill:'forwards'})
-         for (const el of overlay.children) {
-           el.animate([{opacity:1},{opacity:0}],{duration:380,easing:'ease-in-out',fill:'forwards',
-             ...(el === moving ? {delay:spread ? 380 : 160,duration:340} : {})})
-         }
-         const reveal = grid.animate([{opacity:0},{opacity:1}],fadeIn)
-         const clear = () => {
-           overlay.remove()
-           window.removeEventListener('pagehide',clear)
-         }
-         reveal.onfinish = reveal.oncancel = clear
-         window.addEventListener('pagehide',clear)
-       }
        // Keep the exact entrance for repeated links to the same destination.
        if (arrival && /^[1-8]$/.test(arrival.slot) && !reduce()) {
          const target = arrival.back ? cellAt(arrival.slot) : focus()
@@ -331,17 +274,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            if (spread) target.dataset.mosaicStage = fade ? 'fade' : 'spread'
            else if (arrival.gather) target.dataset.mosaicStage = fade ? 'fade-return' : 'return'
            // On older browsers, animate the incoming surface from the saved bounds.
-           if (simpleMotion && target.animate) {
-             playTiles(target,spread)
-           } else if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
+           if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
              const rect = target.getBoundingClientRect()
              const {x,y,width} = arrival
              if (rect.width && width > 0 && [x,y,width].every(Number.isFinite)) {
                const dx = x - rect.left - rect.width/2
                const dy = y - rect.top - rect.height/2
                const scale = width/rect.width
-               const start = 'translate('+dx+'px,'+dy+'px) scale('+scale+')'
-               const end = 'translate(0,0) scale(1)'
+               const start = simpleMotion ? 'translate3d('+dx+'px,'+dy+'px,0)' :
+                 'translate('+dx+'px,'+dy+'px) scale('+scale+')'
+               const end = simpleMotion ? 'translate3d(0,0,0)' : 'translate(0,0) scale(1)'
                const timing = {duration:spread ? 380 : 500,easing:'cubic-bezier(.25,.7,.25,1)'}
                if (spread && fade) {
                  const label = document.createElement('div')
@@ -413,7 +355,6 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
            const source = back ? focus() : a
            const rect = source.getBoundingClientRect()
            motion = {slot,back,x:rect.left+rect.width/2,y:rect.top+rect.height/2,width:rect.width}
-           if (simpleMotion) motion.tiles = saveTiles(source)
            grid.querySelector('[data-window-motion]')?.removeAttribute('data-window-motion')
            grid.removeAttribute('data-window-motion')
            source.dataset.windowMotion = 'exit'
@@ -518,6 +459,16 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      animation-duration:380ms;
      animation-delay:340ms;
      animation-fill-mode:both;
+   }
+   :root[data-mandala-safari]::view-transition-image-pair(mandala-window) {
+     animation:none;
+   }
+   :root[data-mandala-safari][data-mosaic-stage="fade"]::view-transition-group(mandala-window) {
+     animation:mandala-slide 440ms cubic-bezier(.25,.7,.25,1) both;
+   }
+   @keyframes mandala-slide {
+     from {transform:var(--mandala-from)}
+     to {transform:var(--mandala-to)}
    }
    @keyframes mandala-fade {
      from {opacity:0}
