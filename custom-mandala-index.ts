@@ -89,7 +89,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        // Capture the eight outer tiles separately. The named center is
        // excluded from its parent's snapshot, leaving a hole in the middle.
        const stage = target.dataset.mosaicStage
-       const surround = stage === 'spread' || stage === 'gather' ? target.parentElement : null
+       const surround = ['spread','fade','gather'].includes(stage) ? target.parentElement : null
        if (surround) surround.style.viewTransitionName = 'mandala-surround'
        const root = document.documentElement
        if (phase === 'enter' && stage) root.dataset.mosaicStage = stage
@@ -116,13 +116,15 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
        initialized = true
        const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
        const cellAt = slot => grid.querySelector('[data-slot="' + slot + '"]')
-       // Compare the two modes in separate tabs without changing the public layout.
-       let staged = true
+       // Compare motion modes in separate tabs without changing the public layout.
+       let effect = 'center'
        try {
          const mode = new URL(location.href).searchParams.get('motion')
-         if (mode === 'direct' || mode === 'center') sessionStorage.setItem('mandala:motion',mode)
-         staged = sessionStorage.getItem('mandala:motion') !== 'direct'
+         if (['direct','center','fade'].includes(mode)) sessionStorage.setItem('mandala:motion',mode)
+         effect = sessionStorage.getItem('mandala:motion') || 'center'
        } catch {}
+       const staged = effect !== 'direct'
+       const fade = effect === 'fade'
        const mosaic = () => grid.dataset.mosaic === 'true'
        const focus = () => mosaic() && !staged ? grid : cellAt('0')
        let arrival
@@ -224,8 +226,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
          if (target) {
            const spread = !arrival.back && staged && mosaic()
            target.dataset.windowMotion = 'enter'
-           if (spread) target.dataset.mosaicStage = 'spread'
-           else if (arrival.gather) target.dataset.mosaicStage = 'return'
+           if (spread) target.dataset.mosaicStage = fade ? 'fade' : 'spread'
+           else if (arrival.gather) target.dataset.mosaicStage = fade ? 'fade-return' : 'return'
            // On older browsers, animate the incoming surface from the saved bounds.
            if (!native && (revealed || !('onpagereveal' in window)) && target.animate) {
              const rect = target.getBoundingClientRect()
@@ -241,7 +243,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
                ],timing)
                if (target !== grid) for (const cell of grid.children) {
                  if (cell === target) continue
-                 if (spread) {
+                 if (spread && fade) {
+                   cell.animate([{opacity:0},{opacity:1}],
+                     {delay:380,duration:340,fill:'backwards',easing:'ease-in-out'})
+                 } else if (spread) {
                    const bounds = cell.getBoundingClientRect()
                    const cx = rect.left + rect.width/2 - bounds.left
                    const cy = rect.top + rect.height/2 - bounds.top
@@ -314,10 +319,10 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      animation-duration:380ms;
      animation-fill-mode:both;
    }
-   :root[data-mosaic-stage="return"]::view-transition-group(mandala-window),
-   :root[data-mosaic-stage="return"]::view-transition-image-pair(mandala-window),
-   :root[data-mosaic-stage="return"]::view-transition-old(mandala-window),
-   :root[data-mosaic-stage="return"]::view-transition-new(mandala-window) {
+   :root:is([data-mosaic-stage="return"],[data-mosaic-stage="fade-return"])::view-transition-group(mandala-window),
+   :root:is([data-mosaic-stage="return"],[data-mosaic-stage="fade-return"])::view-transition-image-pair(mandala-window),
+   :root:is([data-mosaic-stage="return"],[data-mosaic-stage="fade-return"])::view-transition-old(mandala-window),
+   :root:is([data-mosaic-stage="return"],[data-mosaic-stage="fade-return"])::view-transition-new(mandala-window) {
      animation-delay:340ms;
    }
    ::view-transition-group(mandala-window) {z-index:2}
@@ -327,6 +332,34 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    }
    ::view-transition-old(mandala-surround) {
      animation:mandala-spread 340ms cubic-bezier(.2,.65,.3,1) reverse both;
+   }
+   /* The old grid stays still while the chosen cell travels. Hold the
+      outgoing label until it lands, then blend all nine photo tiles together. */
+   :root[data-mosaic-stage="fade"]::view-transition-old(root),
+   :root[data-mosaic-stage="fade"]::view-transition-new(root) {
+     animation-duration:380ms;
+   }
+   :root[data-mosaic-stage="fade"]::view-transition-old(mandala-window),
+   :root[data-mosaic-stage="fade"]::view-transition-new(mandala-window) {
+     animation-duration:340ms;
+     animation-delay:380ms;
+     animation-timing-function:ease-in-out;
+   }
+   :root[data-mosaic-stage="fade"]::view-transition-new(mandala-surround) {
+     animation:mandala-fade 340ms ease-in-out 380ms both;
+   }
+   :root[data-mosaic-stage="fade-return"]::view-transition-old(mandala-surround) {
+     animation:mandala-fade 340ms ease-in-out reverse both;
+   }
+   :root[data-mosaic-stage="fade-return"]::view-transition-old(root),
+   :root[data-mosaic-stage="fade-return"]::view-transition-new(root) {
+     animation-duration:380ms;
+     animation-delay:340ms;
+     animation-fill-mode:both;
+   }
+   @keyframes mandala-fade {
+     from {opacity:0}
+     to {opacity:1}
    }
    @keyframes mandala-spread {
      from {clip-path:circle(16% at center);opacity:0}
