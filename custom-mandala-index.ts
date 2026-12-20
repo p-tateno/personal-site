@@ -615,6 +615,24 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
    .mandala-band > .mandala-index{padding:1.2%}
  }
  .mandala-index a[data-slot="0"]{display:grid;place-items:center;padding:5%;border-radius:5px}
+ /* Match the two header sizes in custom-site-header, leaving phones alone. */
+ @media (min-width:700px) and (min-height:501px), (min-width:700px) and (pointer:fine) {
+   body:has(nav.mandala-index) #site-topbar {
+     padding-top:30px;
+   }
+   html body:has(nav.mandala-index) #quartz-root.page > #quartz-body > .center > .page-header {
+     margin-top:max(0px,calc(2rem - 30px));
+   }
+   @media (max-width:800px) {
+     body:has(nav.mandala-index) #site-topbar {
+       min-height:64px;
+       padding-top:12px;
+     }
+     html body:has(nav.mandala-index) #quartz-root.page > #quartz-body > .center > .page-header {
+       margin-top:max(0px,calc(2rem - 12px));
+     }
+   }
+ }
  body:has(nav.mandala-index) #site-topbar .site-section,
  .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
  /* Use the frame's existing inset for the trail. Reserve one row on
