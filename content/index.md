@@ -8,7 +8,6 @@ mandala_title: mTateno
 mandala_role: root
 mandala_8: '[[mTateno/Mandala/もくじ 2026-12-16]]'
 mandala_8_type: reference
-mandala_background_color: '#d3d9d9'
 mandala_3_title: 書く
 mandala_3_summary: ''
 mandala_3: '[[mTateno/書く/index]]'
