@@ -1,5 +1,6 @@
 ---
 publish: true
+mandala_show_list: false
 created: 2026-12-21
 mandala_role: root
 mandala_title: ドラ1<br>8球団

@@ -633,6 +633,8 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
      }
    }
  }
+ /* Quartz puts the generated count and links in a sibling of the article. */
+ article:has(.mandala-frame > nav[data-hide-folder-list]) + .page-listing {display:none}
  body:has(nav.mandala-index) #site-topbar .site-section,
  .center:has(nav.mandala-top) .page-header :is(.breadcrumb-container,.article-title) {display:none}
  /* Use the frame's existing inset for the trail. Reserve one row on
@@ -832,6 +834,7 @@ export const MandalaIndex: QuartzTransformerPlugin = () => {
             "aria-label": "Mandala Index",
             "data-mandala-route": route.length ? JSON.stringify(route) : undefined,
             "data-mosaic": mosaic && !deferred ? "true" : undefined,
+            "data-hide-folder-list": note.mandala_show_list === false ? "true" : undefined,
             "data-mandala-bg": backgrounds.get(String(file.data.slug)),
             "data-home-title": notes.get("index")?.mandala_title || "mTateno",
           },
