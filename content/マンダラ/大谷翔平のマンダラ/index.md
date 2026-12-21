@@ -20,4 +20,6 @@ mandala_7: '[[mTateno/マンダラ/大谷翔平のマンダラ/スピード 160k
 mandala_7_type: reference
 mandala_8: '[[mTateno/マンダラ/大谷翔平のマンダラ/変化球 2026-12-21]]'
 mandala_8_type: reference
+mandala_summary: 大谷翔平のマンダラ
 ---
+これは大谷翔平選手が書いたマンダラを再現したものです。
